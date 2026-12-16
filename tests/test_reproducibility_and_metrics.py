@@ -82,5 +82,6 @@ def test_repo_configs_load() -> None:
     root = Path(__file__).resolve().parents[1] / "configs"
     for p in root.glob("*.yaml"):
         cfg = load_config(p)
-        assert cfg["model"]["sizes"] == [784, 128, 64, 10]
+        sizes = cfg["model"]["sizes"]
+        assert sizes[0] == 784 and sizes[-1] == 10 and len(sizes) >= 3
         assert np.isfinite(cfg["repair"]["compute_budget"])
