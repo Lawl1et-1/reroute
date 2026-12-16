@@ -51,3 +51,11 @@ def test_context_hides_w0_at_lesioned_positions(f0: NetState, data: MNISTData) -
     assert ctx.w0 is None and ctx.teacher_logits is None
     # the caller's damaged network still holds the raw values (unchanged)
     assert any((damaged.params[k][~damaged.masks[k]] != 0).any() for k in damaged.params)
+
+
+def test_fd_minibatch_charged_proportionally(f0: NetState, data: MNISTData) -> None:
+    damaged, _ = make_lesion(f0, {"type": "random", "severity": 0.3}, seed=0)
+    ctx = RepairContext(damaged, data.train, None, compute_budget=1e4, seed=0)
+    idx = torch.arange(len(data.train) // 4)
+    fd_sensitivity(ctx, damaged.effective(), idx=idx)
+    assert abs(ctx.meter.used - fd_cost(damaged.sizes, frac=0.25)) < 1e-6

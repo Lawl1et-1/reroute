@@ -27,7 +27,8 @@ from reroute.repair.base import RepairContext
 
 
 @torch.no_grad()
-def fd_sensitivity(ctx: RepairContext, params: Params, eps: float = 1e-2, central: bool = True, chunk: int = 64, topology: bool = False) -> Params:
+def fd_sensitivity(ctx: RepairContext, params: Params, eps: float = 1e-2, central: bool = True, chunk: int = 64, topology: bool = False,
+                   idx: torch.Tensor | None = None) -> Params:
     """Estimate dL/dθ for all parameters of ``params`` from forward passes only.
 
     Args:
@@ -37,6 +38,7 @@ def fd_sensitivity(ctx: RepairContext, params: Params, eps: float = 1e-2, centra
         central: Central (2 evaluations per unit) or forward difference (1 + base).
         chunk: Candidates per batched forward call.
         topology: Evaluate without the lesion mask (params already effective).
+        idx: Optional mini-batch of repair-set indices (cost scales with its size).
 
     Returns:
         Dict of the same shapes as ``params`` with gradient estimates. Lesioned
@@ -52,21 +54,22 @@ def fd_sensitivity(ctx: RepairContext, params: Params, eps: float = 1e-2, centra
             pop[f"{l}.bias"][row, i] += sign * eps
         return pop
 
-    ce_plus = ctx.eval_population(perturbed(+1.0), per_sample=True, chunk=chunk, topology=topology)["ce"]
+    ce_plus = ctx.eval_population(perturbed(+1.0), idx, per_sample=True, chunk=chunk, topology=topology)["ce"]
     if central:
-        ce_minus = ctx.eval_population(perturbed(-1.0), per_sample=True, chunk=chunk, topology=topology)["ce"]
+        ce_minus = ctx.eval_population(perturbed(-1.0), idx, per_sample=True, chunk=chunk, topology=topology)["ce"]
         delta = (ce_plus - ce_minus) / (2 * eps)
     else:
-        base = ctx.eval_population({k: v.unsqueeze(0) for k, v in params.items()}, per_sample=True, topology=topology)["ce"]
+        base = ctx.eval_population({k: v.unsqueeze(0) for k, v in params.items()}, idx, per_sample=True, topology=topology)["ce"]
         delta = (ce_plus - base) / eps
-    # presynaptic activations (1 pass)
-    ctx.meter.charge(1.0)
+    # presynaptic activations (1 pass, proportionally less on a mini-batch)
+    x = ctx.data.x if idx is None else ctx.data.x[idx]
+    ctx.meter.charge(x.shape[0] / len(ctx.data))
     from reroute.models.mlp import forward
 
     masks = None if topology else ctx.damaged.masks
-    _, acts = forward(params, ctx.data.x, masks, return_activations=True)
-    pre = [ctx.data.x] + acts
-    n = ctx.data.x.shape[0]
+    _, acts = forward(params, x, masks, return_activations=True)
+    pre = [x] + acts
+    n = x.shape[0]
     grads: Params = {}
     row = 0
     for li, l in enumerate(layers):
@@ -78,7 +81,7 @@ def fd_sensitivity(ctx: RepairContext, params: Params, eps: float = 1e-2, centra
     return grads
 
 
-def fd_cost(sizes: list[int], central: bool = True) -> float:
-    """Passes charged by one call of :func:`fd_sensitivity`."""
+def fd_cost(sizes: list[int], central: bool = True, frac: float = 1.0) -> float:
+    """Passes charged by one call of :func:`fd_sensitivity` (``frac`` = mini-batch fraction)."""
     u = sum(sizes[1:])
-    return (2 * u if central else u + 1) + 1.0
+    return ((2 * u if central else u + 1) + 1.0) * frac

@@ -98,11 +98,13 @@ DEFAULTS: dict[str, Any] = {
     "guidance": "none",    # "none" | "fd"
     "fd_eps": 1e-2,
     "fd_central": True,
+    "fd_batch": None,      # None = full repair set; int = random mini-batch per estimate (cheaper, noisier)
     "prior_alpha": 1.0,
     "p_uniform": 0.1,
     "seed_fracs": [0.0625, 0.25, 1.0],
     "seed_lrs": [0.03, 0.1, 0.3, 1.0, 3.0],
     "refresh_every": 0,    # 0 = estimate once
+    "guided_beta": 0.0,    # momentum of the sensitivity estimate across refreshes (0 = off)
     "n_inject": 8,
     # ES refinement
     "es_every": 0,
@@ -304,7 +306,8 @@ class EMIR(RepairMethod):
             w0_flat = torch.cat([ctx.w0[k].reshape(-1) for k in space.keys])
             w0_space = w0_flat[space.pos]
         guided = hp["guidance"] == "fd"
-        g_cost = fd_cost(ctx.damaged.sizes, bool(hp["fd_central"]))
+        fd_bs = hp["fd_batch"]
+        g_cost = fd_cost(ctx.damaged.sizes, bool(hp["fd_central"]), 1.0 if fd_bs is None else min(int(fd_bs), n_data) / n_data)
 
         def evaluate(idx, delta, active, full_set: bool = False):
             dense = space.dense(idx, delta, active)
@@ -321,7 +324,8 @@ class EMIR(RepairMethod):
 
         def estimate(dense_point: torch.Tensor) -> torch.Tensor:
             params, _ = space.materialize(dense_point[None])
-            g = fd_sensitivity(ctx, {k: v[0] for k, v in params.items()}, eps=float(hp["fd_eps"]), central=bool(hp["fd_central"]), topology=regrow)
+            sub = None if fd_bs is None else torch.randperm(n_data, generator=gen, device=dev)[: int(fd_bs)]
+            g = fd_sensitivity(ctx, {k: v[0] for k, v in params.items()}, eps=float(hp["fd_eps"]), central=bool(hp["fd_central"]), topology=regrow, idx=sub)
             return space.flatten_params(g)[space.pos]
 
         history: list[dict[str, Any]] = []
@@ -413,7 +417,9 @@ class EMIR(RepairMethod):
             if guided and hp["refresh_every"] and n_gen % int(hp["refresh_every"]) == 0 and ctx.meter.remaining >= g_cost + n_inj * frac + P * frac + final_cost:
                 bi = int(np.argmin(f[:, 0]))
                 best_dense = space.dense(idx[bi : bi + 1], delta[bi : bi + 1], active[bi : bi + 1])[0]
-                g = estimate(best_dense)
+                g_new = estimate(best_dense)
+                beta = float(hp["guided_beta"])
+                g = g_new if beta <= 0 else beta * g + (1 - beta) * g_new
                 self._set_prior(space, g)
                 n_sup = int((best_dense != 0).sum().item())
                 sizes = sorted({min(K, max(n_sup, 1) + max(1, int(round(fr * (K - n_sup))))) for fr in hp["seed_fracs"]})
