@@ -72,7 +72,7 @@ def run_repair(
         "time_s": elapsed,
     }
     row.update(metrics)
-    for key in ("steps", "n_selected", "region_exhausted", "kept_damaged", "n_candidates", "n_improved", "ignores_budget"):
+    for key in ("steps", "n_selected", "region_exhausted", "kept_damaged", "n_candidates", "n_improved", "ignores_budget", "generations", "evaluations", "genome_len"):
         if key in result.info:
             row[key] = result.info[key]
     return row

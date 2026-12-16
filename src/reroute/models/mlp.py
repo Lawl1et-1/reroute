@@ -92,6 +92,31 @@ def forward(
     return (h, acts) if return_activations else h
 
 
+def forward_batched(params: Params, x: torch.Tensor, masks: Masks | None = None) -> torch.Tensor:
+    """Evaluate a population of networks on the same inputs.
+
+    Args:
+        params: Dict of tensors with a leading population dimension P
+            (weights ``(P, out, in)``, biases ``(P, out)``).
+        x: Inputs ``(N, in)`` shared by all candidates.
+        masks: Unbatched masks applied to every candidate.
+
+    Returns:
+        Logits of shape ``(P, N, out)``.
+    """
+    n_layers = len(params) // 2
+    h = x.unsqueeze(0)
+    for i in range(n_layers):
+        name = f"fc{i + 1}"
+        w, b = params[f"{name}.weight"], params[f"{name}.bias"]
+        if masks is not None:
+            w, b = w * masks[f"{name}.weight"], b * masks[f"{name}.bias"]
+        h = torch.matmul(h, w.transpose(1, 2)) + b.unsqueeze(1)
+        if i < n_layers - 1:
+            h = F.relu(h)
+    return h
+
+
 def count_params(params: Params) -> int:
     """Total number of scalar parameters."""
     return int(sum(v.numel() for v in params.values()))

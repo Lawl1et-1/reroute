@@ -32,7 +32,7 @@ from typing import Any, Callable, ClassVar
 import torch
 import torch.nn.functional as F
 
-from reroute.models.mlp import Masks, NetState, Params, forward
+from reroute.models.mlp import Masks, NetState, Params, forward, forward_batched
 from reroute.utils.data import Split
 
 
@@ -98,6 +98,32 @@ class RepairContext:
     def loss_many(self, candidates: list[Params]) -> list[float]:
         """Evaluate several candidates (costs ``len(candidates)`` passes)."""
         return [self.loss(p) for p in candidates]
+
+    @torch.no_grad()
+    def loss_batch(self, population: Params, idx: torch.Tensor | None = None, chunk: int = 64) -> torch.Tensor:
+        """Evaluate a *population* of candidates in one batched forward pass.
+
+        Args:
+            population: Parameter dict whose tensors have a leading population
+                dimension P (e.g. ``fc1.weight`` of shape ``(P, 128, 784)``).
+            idx: Optional subset of repair-set indices (mini-batch evaluation);
+                charged proportionally (``P * len(idx) / N`` passes).
+            chunk: Candidates per forward call (memory bound).
+
+        Returns:
+            Tensor of shape ``(P,)`` with the mean cross-entropy of each candidate.
+        """
+        p = next(iter(population.values())).shape[0]
+        x, y = (self.data.x, self.data.y) if idx is None else (self.data.x[idx], self.data.y[idx])
+        self.meter.charge(p * y.shape[0] / len(self.data))
+        out = []
+        for s in range(0, p, chunk):
+            part = {k: v[s : s + chunk] for k, v in population.items()}
+            logits = forward_batched(part, x, self.damaged.masks)
+            n_c, n, c = logits.shape
+            ce = F.cross_entropy(logits.reshape(-1, c), y.repeat(n_c), reduction="none").view(n_c, n)
+            out.append(ce.mean(1))
+        return torch.cat(out)
 
     @torch.no_grad()
     def accuracy(self, params: Params) -> float:

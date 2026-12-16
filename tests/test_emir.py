@@ -1,0 +1,87 @@
+"""Batched oracle and EMIR contract tests."""
+
+import pytest
+import torch
+
+from reroute.lesions import make_lesion
+from reroute.metrics import Reference
+from reroute.models import NetState, forward, forward_batched
+from reroute.repair import RepairContext, build_repair, run_repair
+from reroute.repair.runner import budget_to_k
+from reroute.utils.data import MNISTData
+
+
+@pytest.fixture(scope="module", params=["random", "neuron", "targeted_magnitude"])
+def damaged(request, f0: NetState) -> NetState:
+    net, _ = make_lesion(f0, {"type": request.param, "severity": 0.3}, seed=3)
+    return net
+
+
+def test_forward_batched_matches_loop(random_net: NetState) -> None:
+    x = torch.randn(9, random_net.sizes[0])
+    pop = {k: torch.stack([v + 0.1 * i for i in range(4)]) for k, v in random_net.params.items()}
+    masks = {k: torch.rand(v.shape) > 0.3 for k, v in random_net.params.items()}
+    out = forward_batched(pop, x, masks)
+    for i in range(4):
+        single = forward({k: v[i] for k, v in pop.items()}, x, masks)
+        assert torch.allclose(out[i], single, atol=1e-5)
+
+
+def test_loss_batch_matches_and_charges(damaged: NetState, data: MNISTData) -> None:
+    ctx = RepairContext(damaged, data.train, None, compute_budget=100, seed=0)
+    pop = {k: torch.stack([v, v * 0.9, v * 1.1]) for k, v in damaged.params.items()}
+    lb = ctx.loss_batch(pop, chunk=2)
+    assert ctx.meter.used == pytest.approx(3.0)
+    for i in range(3):
+        assert lb[i].item() == pytest.approx(ctx.loss({k: v[i] for k, v in pop.items()}), rel=1e-5)
+    ctx.loss_batch(pop, idx=torch.arange(len(data.train) // 2))
+    assert ctx.meter.used == pytest.approx(3.0 + 3 + 1.5)
+
+
+SMALL = {"pop_size": 16}
+
+
+@pytest.mark.parametrize("budget", [0.01, 0.05, 0.10, "all"])
+def test_emir_contract(budget, damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    before = damaged.checksum()
+    row = run_repair(build_repair("emir", **SMALL), damaged, data.train, budget, 200, seed=0, ref=ref)
+    assert damaged.checksum() == before
+    k = budget_to_k(budget, damaged.n_params)
+    if k is not None:
+        assert row["n_modified"] <= k
+    assert row["compute_used"] <= 200 + 1e-9
+    assert row["generations"] >= 1
+
+
+def test_emir_is_gradient_free_and_not_worse(damaged: NetState, data: MNISTData) -> None:
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.05, damaged.n_params), compute_budget=400, seed=1)
+    with torch.inference_mode():  # any autograd use would raise / be impossible here
+        res = build_repair("emir", **SMALL).repair(ctx)
+    probe = RepairContext(damaged, data.train, None, compute_budget=2, seed=0)
+    assert probe.loss(res.params) <= probe.loss(damaged.params) + 1e-6
+    assert res.info["front"][0][0] == 0  # the empty intervention stays on the front
+
+
+def test_emir_improves_repair_loss(f0: NetState, data: MNISTData) -> None:
+    damaged, _ = make_lesion(f0, {"type": "targeted_magnitude", "severity": 0.3}, seed=0)
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.10, damaged.n_params), compute_budget=3000, seed=0)
+    res = build_repair("emir", pop_size=32).repair(ctx)
+    probe = RepairContext(damaged, data.train, None, compute_budget=2, seed=0)
+    assert probe.loss(res.params) < 0.9 * probe.loss(damaged.params)
+
+
+def test_emir_reproducible(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    a = run_repair(build_repair("emir", **SMALL), damaged, data.train, 0.05, 150, seed=4, ref=ref)
+    b = run_repair(build_repair("emir", **SMALL), damaged, data.train, 0.05, 150, seed=4, ref=ref)
+    assert a["acc"] == b["acc"] and a["n_modified"] == b["n_modified"]
+
+
+def test_emir_minibatch_fitness(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    row = run_repair(build_repair("emir", pop_size=16, eval_batch=100), damaged, data.train, 0.05, 100, seed=0, ref=ref)
+    assert row["compute_used"] <= 100 + 1e-9
+    assert row["evaluations"] > 100  # mini-batches buy more evaluations than full-set passes
+
+
+def test_emir_rejects_unknown_hparam() -> None:
+    with pytest.raises(KeyError):
+        build_repair("emir", popsize=3)
