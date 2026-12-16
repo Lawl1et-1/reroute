@@ -55,8 +55,11 @@ Restoration operator (restoration mode + regrow)
     with its original value W0 (the only operator that reads W0).
 
 Output
-    The lowest-repair-loss member of the final population; the final front and
-    a per-generation history are returned in ``info``.
+    By default the lowest-repair-loss member of the final population. With
+    ``select="min_cost_within"`` the cheapest member whose repair loss is within
+    ``select_tol`` (relative) of the best – a minimal-intervention choice made
+    on the repair set only. The final front and a per-generation history are
+    returned in ``info``.
 """
 
 from __future__ import annotations
@@ -113,6 +116,9 @@ DEFAULTS: dict[str, Any] = {
     "es_sigma": 0.1,
     "es_lr": 0.5,
     "es_steps": 4,
+    # final choice from the population
+    "select": "min_loss",  # "min_loss" | "min_cost_within" (cheapest repair with loss <= (1 + select_tol) * best loss)
+    "select_tol": 0.05,
     # logging
     "snapshot_every": 10,
 }
@@ -470,6 +476,11 @@ class EMIR(RepairMethod):
         if bs is not None:  # noisy mini-batch fitness -> re-score on the full repair set
             f, l0 = evaluate(idx, delta, active, full_set=True)
         best = int(np.argmin(f[:, 0]))
+        if hp["select"] == "min_cost_within":  # minimal intervention: cheapest member that is nearly as good (repair set only)
+            ok = np.flatnonzero(f[:, 0] <= f[best, 0] * (1.0 + float(hp["select_tol"])))
+            best = int(ok[np.lexsort((f[ok, 0], f[ok, 1]))[0]])
+        elif hp["select"] != "min_loss":
+            raise ValueError(f"unknown select rule {hp['select']!r}")
         dense = space.dense(idx[best : best + 1], delta[best : best + 1], active[best : best + 1])
         _, full = space.materialize(dense)
         params = space.unflatten(full[0])

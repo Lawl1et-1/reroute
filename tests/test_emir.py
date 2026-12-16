@@ -171,3 +171,10 @@ def test_emir_history_logged(damaged: NetState, data: MNISTData) -> None:
     assert len(hist) == res.info["generations"] + 1
     assert all(a["best_loss"] >= b["best_loss"] - 1e-9 for a, b in zip(hist, hist[1:]))  # elitist
     assert res.info["snapshots"]
+
+
+def test_emir_min_cost_selection_is_cheaper(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    hp = {"pop_size": 16, "guidance": "fd", "refresh_every": 1, "fd_batch": 100}
+    a = run_repair(build_repair("emir", **hp), damaged, data.train, 0.05, 600, seed=0, ref=ref)
+    b = run_repair(build_repair("emir", **hp, select="min_cost_within", select_tol=0.2), damaged, data.train, 0.05, 600, seed=0, ref=ref)
+    assert b["n_modified"] <= a["n_modified"]

@@ -80,6 +80,18 @@ studies:
       - {name: random_search, method: random_search, hparams: {batched: true, sigma: 2.0}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/gen_mnist   # overridden by the generalisation configs
 
+  selection:
+    seeds: [0, 10]
+    lesions: *lesions_four
+    arms:
+      - {name: v2_min_loss, method: emir, hparams: *v2, budgets: [0.05], compute: 3000}
+      - {name: v2_min_cost_tol1pct, method: emir, hparams: {<<: *v2, select: min_cost_within, select_tol: 0.01}, budgets: [0.05], compute: 3000}
+      - {name: v2_min_cost_tol5pct, method: emir, hparams: {<<: *v2, select: min_cost_within, select_tol: 0.05}, budgets: [0.05], compute: 3000}
+      - {name: v2_min_cost_tol20pct, method: emir, hparams: {<<: *v2, select: min_cost_within, select_tol: 0.20}, budgets: [0.05], compute: 3000}
+      - {name: global_ft_0.1pct, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 3000}
+      - {name: global_ft_1pct, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.01], compute: 3000}
+    out: results/emir_v2/selection
+
 exp_bcd:
   methods:
     emir_v2: {method: emir, hparams: *v2, budget: 0.05, compute: 3000, n_runs: 6}
