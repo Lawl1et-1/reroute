@@ -81,6 +81,7 @@ class _FineTuneBase(RepairMethod):
     """Shared logic: select an update mask, then fine-tune from the damaged weights."""
 
     uses_gradients = True
+    allowed_hparams = frozenset({"lr", "batch_size"})
 
     def select(self, ctx: RepairContext) -> tuple[Masks, dict[str, Any]]:
         raise NotImplementedError
@@ -144,6 +145,7 @@ class RetrainFromScratch(RepairMethod):
     parameters, so it ignores ``budget_k`` (reported as such)."""
 
     uses_gradients = True
+    allowed_hparams = frozenset({"lr", "batch_size"})
 
     def repair(self, ctx: RepairContext) -> RepairResult:
         fresh = init_params(ctx.damaged.sizes, make_generator(ctx.seed + 7919), ctx.device)

@@ -68,10 +68,16 @@ class RepairContext:
     budget_k: int | None
     compute_budget: float
     seed: int
+    teacher_logits: torch.Tensor | None = None  # f0's outputs on the repair set (behaviour-informed runs only)
+    w0: Params | None = None                     # original weights (restoration mode only)
     meter: ComputeMeter = field(init=False)
 
     def __post_init__(self) -> None:
         self.meter = ComputeMeter(self.compute_budget)
+        # The method's view of the damaged network: raw values at lesioned
+        # positions are zeroed, so W0 cannot leak through masked entries.
+        self.damaged = NetState(list(self.damaged.sizes), {k: (v * self.damaged.masks[k]).detach().clone() for k, v in self.damaged.params.items()},
+                                {k: m.clone() for k, m in self.damaged.masks.items()})
 
     # -- convenience views ---------------------------------------------
     @property
@@ -100,30 +106,69 @@ class RepairContext:
         return [self.loss(p) for p in candidates]
 
     @torch.no_grad()
-    def loss_batch(self, population: Params, idx: torch.Tensor | None = None, chunk: int = 64) -> torch.Tensor:
-        """Evaluate a *population* of candidates in one batched forward pass.
+    def eval_population(
+        self,
+        population: Params,
+        idx: torch.Tensor | None = None,
+        chunk: int = 64,
+        per_sample: bool = False,
+        teacher_kl: bool = False,
+        topology: bool = False,
+    ) -> dict[str, torch.Tensor]:
+        """Batched forward-only evaluation of a population (charged like :meth:`loss_batch`).
 
         Args:
-            population: Parameter dict whose tensors have a leading population
-                dimension P (e.g. ``fc1.weight`` of shape ``(P, 128, 784)``).
-            idx: Optional subset of repair-set indices (mini-batch evaluation);
-                charged proportionally (``P * len(idx) / N`` passes).
-            chunk: Candidates per forward call (memory bound).
+            population: Batched parameter dict (leading dimension P).
+            idx: Optional repair-set subset (charged proportionally).
+            chunk: Candidates per forward call.
+            per_sample: Also return per-example cross-entropies ``ce`` (P, n).
+            teacher_kl: Also return ``kl`` = mean KL(f0 || candidate) on the repair
+                images; requires ``teacher_logits`` (behaviour-informed runs only).
+            topology: Evaluate *without* the lesion mask: parameters are taken as
+                effective values, so non-zero entries at lesioned positions are
+                regrown connections. Only for methods that declare topology edits.
 
         Returns:
-            Tensor of shape ``(P,)`` with the mean cross-entropy of each candidate.
+            Dict with ``loss`` (P,) and optionally ``ce`` and ``kl``.
         """
+        if teacher_kl and self.teacher_logits is None:
+            raise PermissionError("behaviour objective requested but no teacher outputs were provided to this run")
         p = next(iter(population.values())).shape[0]
         x, y = (self.data.x, self.data.y) if idx is None else (self.data.x[idx], self.data.y[idx])
         self.meter.charge(p * y.shape[0] / len(self.data))
-        out = []
+        masks = None if topology else self.damaged.masks
+        out: dict[str, list[torch.Tensor]] = {"loss": [], "ce": [], "kl": []}
+        t = None
+        if teacher_kl:
+            t = self.teacher_logits if idx is None else self.teacher_logits[idx]
+            t = F.log_softmax(t, 1)
         for s in range(0, p, chunk):
             part = {k: v[s : s + chunk] for k, v in population.items()}
-            logits = forward_batched(part, x, self.damaged.masks)
+            logits = forward_batched(part, x, masks)
             n_c, n, c = logits.shape
             ce = F.cross_entropy(logits.reshape(-1, c), y.repeat(n_c), reduction="none").view(n_c, n)
-            out.append(ce.mean(1))
-        return torch.cat(out)
+            out["loss"].append(ce.mean(1))
+            if per_sample:
+                out["ce"].append(ce)
+            if teacher_kl:
+                lp = F.log_softmax(logits, -1)
+                out["kl"].append((t.exp().unsqueeze(0) * (t.unsqueeze(0) - lp)).sum(-1).mean(1))
+        return {k: torch.cat(v) for k, v in out.items() if v}
+
+    @torch.no_grad()
+    def activations(self, params: Params) -> list[torch.Tensor]:
+        """Hidden activations of one candidate on the repair set (costs 1 pass)."""
+        self.meter.charge(1.0)
+        _, acts = forward(params, self.data.x, self.damaged.masks, return_activations=True)
+        return acts
+
+    @torch.no_grad()
+    def loss_batch(self, population: Params, idx: torch.Tensor | None = None, chunk: int = 64) -> torch.Tensor:
+        """Mean repair-set cross-entropy of each candidate of a population, shape ``(P,)``.
+
+        Charged ``P`` passes (``P * len(idx) / N`` with a mini-batch ``idx``).
+        """
+        return self.eval_population(population, idx, chunk)["loss"]
 
     @torch.no_grad()
     def accuracy(self, params: Params) -> float:
@@ -139,6 +184,7 @@ class RepairResult:
     params: Params
     update_mask: Masks
     info: dict[str, Any] = field(default_factory=dict)
+    masks: Masks | None = None  # new topology (superset of the lesion mask); only for topology-editing methods
 
 
 class RepairMethod(ABC):
@@ -146,8 +192,14 @@ class RepairMethod(ABC):
 
     name: ClassVar[str] = "base"
     uses_gradients: ClassVar[bool] = False
+    edits_topology: ClassVar[bool] = False  # True if the method may regrow lesioned connections
+    allowed_hparams: ClassVar[frozenset[str] | None] = None  # None = no check
 
     def __init__(self, **hparams: Any) -> None:
+        if self.allowed_hparams is not None:
+            unknown = set(hparams) - set(self.allowed_hparams)
+            if unknown:
+                raise KeyError(f"{type(self).__name__}: unknown hyper-parameters {sorted(unknown)}")
         self.hparams = hparams
 
     @abstractmethod

@@ -25,6 +25,7 @@ class RandomSearchRepair(RepairMethod):
     """
 
     uses_gradients = False
+    allowed_hparams = frozenset({"sigma", "batched", "chunk"})
 
     def repair(self, ctx: RepairContext) -> RepairResult:
         sigma = float(self.hparams.get("sigma", 0.5))

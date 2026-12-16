@@ -1,11 +1,11 @@
-"""EMIR hyper-parameter pilot on *held-out tuning seeds*, scored on the VALIDATION set.
+"""Hyper-parameter pilot for any repair method (EMIR or a baseline) on *held-out tuning seeds*, scored on the VALIDATION set.
 
 The test set is never used here, and the tuning seeds (default 100-102) are
 disjoint from the 30 evaluation seeds (0-29), so the chosen setting is not
 fitted to the reported numbers.
 
 Usage:
-    python experiments/emir_tune.py [--config configs/emir.yaml] [key=value ...]
+    python experiments/tune.py [--config configs/emir.yaml] [tune.method=global_ft] [key=value ...]
 Writes ``<tune.out>/tune_runs.csv`` and ``tune_summary.csv``.
 """
 
@@ -28,9 +28,14 @@ from reroute.utils.data import sample_repair_set
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/emir.yaml")
+    ap.add_argument("--grid", default=None, help="YAML mapping that REPLACES tune.grid (overrides deep-merge)")
     ap.add_argument("overrides", nargs="*")
     args = ap.parse_args()
     cfg = load_config(args.config, parse_overrides(args.overrides))
+    if args.grid is not None:
+        import yaml
+
+        cfg["tune"]["grid"] = yaml.safe_load(args.grid)
     tc = cfg["tune"]
     device, data = setup(cfg)
     out = Path(tc["out"])
@@ -38,6 +43,7 @@ def main() -> None:
     chash = config_hash(cfg)
     grid_keys = list(tc["grid"])
     combos = [dict(zip(grid_keys, vals)) for vals in itertools.product(*tc["grid"].values())]
+    method_name = tc.get("method", "emir")
     rows = []
     for seed in tc["seeds"]:
         f0, _ = get_f0(cfg, seed, data, device)
@@ -49,9 +55,9 @@ def main() -> None:
             damaged, _ = make_lesion(f0, spec, derive_seed(seed, "lesion", lspec["type"], lspec["severity"]), sal)
             for ci, hp in enumerate(combos):
                 t0 = time.perf_counter()
-                hp_full = {**cfg["repair"]["methods"]["emir"], **hp}
-                r = run_repair(build_repair("emir", **hp_full), damaged, repair_set, tc["budget"], tc["compute_budget"], derive_seed(seed, "tune", ci), ref)
-                rows.append({"seed": seed, "config_hash": chash, "lesion": lspec["type"], "severity": lspec["severity"], "combo": ci, **{f"hp_{k}": v for k, v in hp.items()}, **r})
+                hp_full = {**cfg["repair"]["methods"].get(method_name, {}), **hp}
+                r = run_repair(build_repair(method_name, **hp_full), damaged, repair_set, tc["budget"], tc["compute_budget"], derive_seed(seed, "tune", ci), ref)
+                rows.append({"method_name": method_name, "seed": seed, "config_hash": chash, "lesion": lspec["type"], "severity": lspec["severity"], "combo": ci, **{f"hp_{k}": v for k, v in hp.items()}, **r})
                 print(f"seed {seed} {lspec['type']}@{lspec['severity']} combo {ci} {hp}: val acc {r['acc']:.4f} L0 {r['n_modified']} gens {r.get('generations')} ({time.perf_counter() - t0:.1f}s)", flush=True)
     out.mkdir(parents=True, exist_ok=True)
     keys = list(dict.fromkeys(k for r in rows for k in r))

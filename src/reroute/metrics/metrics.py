@@ -88,17 +88,22 @@ def weight_distances(w0: Params, params: Params, alive: dict[str, torch.Tensor])
 
 
 @torch.no_grad()
-def network_metrics(ref: Reference, damaged: NetState, params: Params) -> dict[str, float]:
-    """All behaviour/weight/representation metrics for ``params`` under the damaged mask."""
-    logits, acts = forward(params, ref.split.x, damaged.masks, return_activations=True)
+def network_metrics(ref: Reference, damaged: NetState, params: Params, masks: dict[str, torch.Tensor] | None = None) -> dict[str, float]:
+    """All behaviour/weight/representation metrics for ``params``.
+
+    Evaluated under ``masks`` (default: the damaged network's lesion mask; a
+    topology-editing repair passes its own, larger mask).
+    """
+    masks = damaged.masks if masks is None else masks
+    logits, acts = forward(params, ref.split.x, masks, return_activations=True)
     out = {
         "acc": accuracy(logits, ref.split.y),
         "kl_to_f0": kl_to_reference(ref.logits, logits),
         "disagree_f0": disagreement(ref.logits, logits),
-        "n_modified": l0_change(apply_masks(params, damaged.masks), damaged.effective()),
+        "n_modified": l0_change(apply_masks(params, masks), damaged.effective()),
     }
     out["frac_modified"] = out["n_modified"] / damaged.n_params
-    out.update(weight_distances(ref.f0.params, params, damaged.masks))
+    out.update(weight_distances(ref.f0.params, params, masks))
     for i, (a, a0) in enumerate(zip(acts, ref.activations)):
         out[f"cka_h{i + 1}"] = linear_cka(a, a0)
     return out

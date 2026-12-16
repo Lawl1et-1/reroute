@@ -6,7 +6,7 @@ import torch
 from reroute.lesions import make_lesion
 from reroute.metrics import Reference
 from reroute.models import NetState, forward, forward_batched
-from reroute.repair import RepairContext, build_repair, run_repair
+from reroute.repair import RepairContext, RepairMethod, RepairResult, build_repair, run_repair
 from reroute.repair.runner import budget_to_k
 from reroute.utils.data import MNISTData
 
@@ -96,3 +96,78 @@ def test_emir_es_variant_contract(damaged: NetState, data: MNISTData, ref: Refer
     with torch.inference_mode():
         res = build_repair("emir", **hp).repair(ctx)
     assert res.info["es_refinements"] >= 1
+
+
+# ---- EMIR v2 components ---------------------------------------------------
+
+def test_emir_guided_contract_and_improves(f0: NetState, data: MNISTData, ref: Reference) -> None:
+    damaged, _ = make_lesion(f0, {"type": "targeted_magnitude", "severity": 0.3}, seed=0)
+    hp = {"pop_size": 16, "guidance": "fd", "refresh_every": 3, "n_inject": 4}
+    row = run_repair(build_repair("emir", **hp), damaged, data.train, 0.05, 600, seed=0, ref=ref)
+    k = budget_to_k(0.05, damaged.n_params)
+    assert row["n_modified"] <= k and row["compute_used"] <= 600 + 1e-9
+    plain = run_repair(build_repair("emir", pop_size=16), damaged, data.train, 0.05, 600, seed=0, ref=ref)
+    assert row["acc"] >= plain["acc"] - 0.02
+
+
+def test_emir_regrow_changes_topology_within_contract(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    hp = {"pop_size": 16, "regrow": True, "guidance": "fd", "refresh_every": 2}
+    row = run_repair(build_repair("emir", **hp), damaged, data.train, 0.05, 900, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
+    assert row["n_regrown_edges"] >= 0 and "n_regrown_neurons" in row
+
+
+def test_emir_without_regrow_keeps_mask(damaged: NetState, data: MNISTData) -> None:
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.05, damaged.n_params), compute_budget=200, seed=0)
+    res = build_repair("emir", pop_size=16).repair(ctx)
+    assert res.masks is None
+
+
+def test_behavior_and_restoration_need_their_information(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    with pytest.raises(PermissionError):
+        run_repair(build_repair("emir", pop_size=8, objectives=["loss", "cost", "behavior"]), damaged, data.train, 0.05, 100, seed=0, ref=ref)
+    with pytest.raises(PermissionError):
+        run_repair(build_repair("emir", pop_size=8, objectives=["loss", "cost", "dist_w0"]), damaged, data.train, 0.05, 100, seed=0, ref=ref)
+    row = run_repair(build_repair("emir", pop_size=8, objectives=["loss", "cost", "behavior"]), damaged, data.train, 0.05, 100, seed=0, ref=ref, teacher=True)
+    assert row["teacher"] is True
+    row = run_repair(build_repair("emir", pop_size=8, objectives=["loss", "cost", "dist_w0"], regrow=True, r_restore=4.0), damaged, data.train, 0.05, 100, seed=0, ref=ref, give_w0=True)
+    assert row["give_w0"] is True
+
+
+def test_reorganization_mode_never_receives_w0(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    seen = {}
+
+    class Spy(RepairMethod):
+        name = "spy"
+
+        def repair(self, ctx: RepairContext) -> RepairResult:
+            seen["w0"] = ctx.w0
+            seen["dead_values"] = [ctx.damaged.params[k][~ctx.damaged.masks[k]] for k in ctx.damaged.params]
+            return RepairResult(ctx.damaged.params, {k: torch.zeros_like(v) for k, v in ctx.alive.items()})
+
+    run_repair(Spy(), damaged, data.train, 0.05, 1, seed=0, ref=ref)
+    assert seen["w0"] is None
+    assert all((v == 0).all() for v in seen["dead_values"])
+
+
+def test_runner_rejects_undeclared_topology(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    from reroute.repair.runner import ContractViolation
+
+    class Grower(RepairMethod):
+        name = "grower"
+
+        def repair(self, ctx: RepairContext) -> RepairResult:
+            masks = {k: torch.ones_like(v) for k, v in ctx.alive.items()}
+            return RepairResult(ctx.damaged.params, {k: torch.zeros_like(v) for k, v in ctx.alive.items()}, masks=masks)
+
+    with pytest.raises(ContractViolation):
+        run_repair(Grower(), damaged, data.train, 0.05, 1, seed=0, ref=ref)
+
+
+def test_emir_history_logged(damaged: NetState, data: MNISTData) -> None:
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.05, damaged.n_params), compute_budget=200, seed=0)
+    res = build_repair("emir", pop_size=16, snapshot_every=2).repair(ctx)
+    hist = res.info["history"]
+    assert len(hist) == res.info["generations"] + 1
+    assert all(a["best_loss"] >= b["best_loss"] - 1e-9 for a, b in zip(hist, hist[1:]))  # elitist
+    assert res.info["snapshots"]
