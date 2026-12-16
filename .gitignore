@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# Data
+data/
+
+# Checkpoints and large artifacts
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+results/**/raw/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

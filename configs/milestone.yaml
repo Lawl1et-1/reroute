@@ -1,0 +1,8 @@
+# First milestone: train f0 (seed 0), remove 30% of connections at random,
+# then fine-tune the remaining parameters with a limited budget.
+base: default.yaml
+
+milestone:
+  lesion: {type: random, severity: 0.3}
+  budgets: [0.01, 0.05, 0.10, 0.20, 0.30, all]   # fraction of all parameters allowed to change
+  method: global_ft

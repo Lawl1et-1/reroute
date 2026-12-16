@@ -1,0 +1,39 @@
+# Base configuration. Every value used by the experiments lives here (or in a
+# child config that sets `base: default.yaml`). The resolved config and its
+# hash are saved next to every result.
+
+seed: 0                 # seed of single-run scripts (train_baseline, milestone)
+device: auto            # auto | cuda | cpu
+deterministic: true
+
+paths:
+  data: data
+  checkpoints: checkpoints
+  results: results
+
+data:
+  n_val: 10000          # carved out of the official 60k training set
+  split_seed: 1234      # fixed across experiment seeds -> same train/val split
+
+model:
+  sizes: [784, 128, 64, 10]   # 784-128-64-10, ReLU
+  activation: relu
+
+train:                  # training of the reference network f0
+  epochs: 10
+  batch_size: 128
+  lr: 1.0e-3            # Adam
+
+lesion:
+  saliency_samples: 2000      # validation examples used for saliency ranking
+  neuron_layers: fc1          # "localized" lesion confined to the first hidden layer
+
+repair:
+  n_samples: 1000             # size of the repair set (drawn from train split)
+  compute_budget: 300         # repair-set forward-pass equivalents (fwd+bwd = 3)
+  methods:
+    global_ft: {lr: 1.0e-3}
+    local_ft: {lr: 1.0e-3}
+    random_subset_ft: {lr: 1.0e-3}
+    retrain: {lr: 3.0e-3}
+    random_search: {sigma: 0.5}
