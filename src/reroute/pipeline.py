@@ -19,12 +19,23 @@ def setup(cfg: dict[str, Any]) -> tuple[torch.device, MNISTData]:
     """Seed, pick the device and load MNIST onto it."""
     set_seed(int(cfg["seed"]), bool(cfg.get("deterministic", True)))
     device = resolve_device(cfg.get("device", "auto"))
-    data = load_mnist(cfg["paths"]["data"], cfg["data"]["n_val"], cfg["data"]["split_seed"]).to(device)
+    data = load_mnist(cfg["paths"]["data"], cfg["data"]["n_val"], cfg["data"]["split_seed"], cfg["data"].get("dataset", "mnist")).to(device)
     return device, data
 
 
+def model_tag(cfg: dict[str, Any]) -> str:
+    """'' for the default MNIST 784-128-64-10 setup (backwards compatible paths), else a tag."""
+    ds = cfg["data"].get("dataset", "mnist")
+    sizes = list(cfg["model"]["sizes"])
+    if ds == "mnist" and sizes == [784, 128, 64, 10]:
+        return ""
+    return f"{ds}_{'-'.join(map(str, sizes))}"
+
+
 def f0_dir(cfg: dict[str, Any], seed: int) -> Path:
-    return Path(cfg["paths"]["checkpoints"]) / "f0" / f"seed_{seed:03d}"
+    tag = model_tag(cfg)
+    base = Path(cfg["paths"]["checkpoints"]) / "f0"
+    return (base / tag if tag else base) / f"seed_{seed:03d}"
 
 
 def get_f0(cfg: dict[str, Any], seed: int, data: MNISTData, device: torch.device, save_artifacts: bool = True) -> tuple[NetState, dict[str, Any]]:
@@ -59,7 +70,8 @@ def get_f0(cfg: dict[str, Any], seed: int, data: MNISTData, device: torch.device
             logits, acts = f0(data.test.x, return_activations=True)
         np.savez_compressed(d / "predictions.npz", logits=logits.cpu().numpy(), pred=logits.argmax(1).cpu().numpy(), y=data.test.y.cpu().numpy())
         np.savez_compressed(d / "activations.npz", **{f"h{i + 1}": a.cpu().numpy().astype(np.float16) for i, a in enumerate(acts)})
-        rdir = Path(cfg["paths"]["results"]) / "baseline" / f"seed_{seed:03d}"
+        tag = model_tag(cfg)
+        rdir = Path(cfg["paths"]["results"]) / "baseline" / (tag or ".") / f"seed_{seed:03d}"
         rdir.mkdir(parents=True, exist_ok=True)
         (rdir / "metrics.json").write_text(json.dumps(metrics, indent=2))
         (rdir / "topology.json").write_text(json.dumps(topology, indent=2))

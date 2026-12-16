@@ -120,3 +120,25 @@ def test_random_search_batched_contract(damaged: NetState, data: MNISTData, ref:
     row = run_repair(build_repair("random_search", batched=True, chunk=8), damaged, data.train, 0.05, 30, seed=0, ref=ref)
     assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
     assert row["compute_used"] <= 30 + 1e-9 and row["n_candidates"] == 29
+
+
+def test_global_ft_regrow_and_kd(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    row = run_repair(build_repair("global_ft", regrow=True, lr=1e-2), damaged, data.train, 0.05, 30, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
+    dead_unit_lesion = any((~damaged.masks["fc1.bias"]).tolist())
+    if dead_unit_lesion:
+        # a dead unit has zero activation and zero ReLU slope: every connection of it has
+        # exactly zero gradient, so gradient-based regrowth cannot revive it
+        assert row["n_regrown_neurons"] == 0
+    else:
+        assert row["n_regrown_edges"] > 0  # high-gradient lesioned connections get regrown
+    with pytest.raises(PermissionError):
+        run_repair(build_repair("global_ft", kd_weight=1.0), damaged, data.train, 0.05, 30, seed=0, ref=ref)
+    row = run_repair(build_repair("global_ft", kd_weight=1.0), damaged, data.train, 0.05, 30, seed=0, ref=ref, teacher=True)
+    assert row["teacher"] is True
+
+
+def test_baselines_reject_unknown_hparams() -> None:
+    for name in ("global_ft", "local_ft", "random_subset_ft", "retrain", "random_search"):
+        with pytest.raises(KeyError):
+            build_repair(name, sigma0=1.0)

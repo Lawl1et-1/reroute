@@ -37,7 +37,8 @@ def run_repair(
     ref: Reference,
     teacher: bool = False,
     give_w0: bool = False,
-) -> dict[str, Any]:
+    return_result: bool = False,
+) -> dict[str, Any] | tuple[dict[str, Any], Any]:
     """Execute ``method`` from the damaged state and return a metrics row.
 
     Checks (raise :class:`ContractViolation`):
@@ -48,6 +49,8 @@ def run_repair(
         * the compute budget was respected (enforced by the meter);
         * a new topology (regrown connections) is only accepted from methods that
           declare ``edits_topology`` and must be a superset of the lesion mask.
+
+    ``return_result=True`` also returns the :class:`RepairResult` (params, masks, info).
 
     ``teacher=True`` gives the method f0's outputs on the repair images
     (behaviour-informed setting); ``give_w0=True`` gives it W0 (restoration
@@ -99,6 +102,8 @@ def run_repair(
     for key in ("steps", "n_selected", "region_exhausted", "kept_damaged", "n_candidates", "n_improved", "ignores_budget", "generations", "evaluations", "genome_len", "c_repair"):
         if key in result.info:
             row[key] = result.info[key]
+    if return_result:
+        return row, result
     return row
 
 

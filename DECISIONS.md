@@ -40,3 +40,28 @@ reviewed and reverted. Newest at the bottom.
   instruction). Checked before the first push: only small CSV/JSON/PNG/YAML
   results, no checkpoints (`*.pt`, `*.npz`, `checkpoints/`, `data/` ignored), no
   secrets, commit author is the GitHub noreply address.
+- **Tuning-grid override bug fixed.** `tune.grid=...` on the command line was
+  deep-merged into the EMIR grid (160 combos, EMIR keys silently ignored by
+  global FT). Killed that tuning job, added `--grid` (replaces the grid) and made
+  every baseline reject unknown hyper-parameters (`allowed_hparams`).
+- **Baselines are tuned like EMIR** (tuning seeds 100–102, validation only).
+  Global FT at 300 passes: lr 3e-3 (val 93.0%) > 1e-2 (93.0%) > 1e-3 (default,
+  89.6%). The default was under-tuned; the final comparisons use the tuned lr
+  per compute level. The original sweep (`results/sweep`) keeps lr 1e-3 and is
+  labelled as untuned.
+- **The method's view of the damaged network has lesioned values zeroed**
+  (`RepairContext.__post_init__`). Before, the raw tensors still held W0 at
+  masked positions – no method read them, but nothing prevented it. Checked
+  that EMIR v1 results are bit-identical after the change (3/3 spot checks).
+- **EMIR v2 = forward-only finite-difference sensitivity guidance.** Per-example
+  bias finite differences + activations give a gradient estimate for every
+  weight from 2×202+1 forward passes (cos > 0.99 vs autograd in tests). This
+  is not backprop, but it is a gradient estimate: v2 is reported as a hybrid
+  "forward-only memetic" variant, separately from the pure GA (v1).
+- **Fair counterparts for EMIR's extra information**: when EMIR gets f0's
+  outputs (behaviour objective), global FT gets the same via distillation
+  (`kd_weight`); when EMIR may regrow connections, global FT may too
+  (`regrow`, top-|grad| over alive ∪ lesioned).
+- **Observation**: gradient-based regrowth cannot revive dead neurons (zero
+  activation and zero ReLU slope → exactly zero gradient for all their
+  connections). Black-box regrowth is not limited this way in principle.

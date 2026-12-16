@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import time
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ from reroute.utils import config_hash, derive_seed, load_config, parse_overrides
 from reroute.utils.data import sample_repair_set
 
 
-def run_seed(cfg: dict[str, Any], study: dict[str, Any], seed: int, data, device, chash: str) -> list[dict[str, Any]]:
+def run_seed(cfg: dict[str, Any], study: dict[str, Any], seed: int, data, device, chash: str, info_sink: list | None = None) -> list[dict[str, Any]]:
     f0, f0m = get_f0(cfg, seed, data, device)
     ref = Reference.build(f0, data.test)
     f0_acc = f0m["test"]["acc"]
@@ -43,7 +44,11 @@ def run_seed(cfg: dict[str, Any], study: dict[str, Any], seed: int, data, device
                 hp = {**cfg["repair"]["methods"].get(arm["method"], {}), **arm.get("hparams", {})}
                 for b in arm["budgets"]:
                     method = build_repair(arm["method"], **hp)
-                    r = run_repair(method, damaged, repair_set, b, arm["compute"], derive_seed(seed, "repair", lspec["type"], sev, arm["method"], b), ref)
+                    r, res = run_repair(method, damaged, repair_set, b, arm["compute"], derive_seed(seed, "repair", lspec["type"], sev, arm["method"], b), ref,
+                                        teacher=bool(arm.get("teacher", False)), give_w0=bool(arm.get("give_w0", False)), return_result=True)
+                    if info_sink is not None and arm.get("save_info"):
+                        keep = {k: res.info[k] for k in ("front", "history", "snapshots", "objectives") if k in res.info}
+                        info_sink.append({"seed": seed, "lesion": lspec["type"], "severity": sev, "arm": arm["name"], "budget": b, **keep})
                     gap = f0_acc - dam_acc
                     rows.append({**base, "arm": arm["name"], "recovery": (r["acc"] - dam_acc) / gap if gap > 1e-9 else float("nan"), **r})
     return rows
@@ -68,7 +73,13 @@ def main() -> None:
             print(f"seed {seed}: exists, skipping", flush=True)
             continue
         t0 = time.perf_counter()
-        rows = run_seed(cfg, study, seed, data, device, chash)
+        infos: list = []
+        rows = run_seed(cfg, study, seed, data, device, chash, infos)
+        if infos:
+            (out / "info").mkdir(parents=True, exist_ok=True)
+            with open(out / "info" / f"seed_{seed:03d}.jsonl", "w", encoding="utf-8") as fh:
+                for rec in infos:
+                    fh.write(json.dumps(rec) + "\n")
         keys = list(dict.fromkeys(k for r in rows for k in r))
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", newline="", encoding="utf-8") as fh:
