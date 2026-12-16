@@ -1,0 +1,6 @@
+# Generalisation: MNIST, deeper/wider MLP 784-256-128-64-10 (244,522 params);
+# hyper-parameters transferred unchanged for every method (no re-tuning).
+base: emir_v2.yaml
+model: {sizes: [784, 256, 128, 64, 10]}
+studies:
+  generalization: {out: results/emir_v2/gen_wide}

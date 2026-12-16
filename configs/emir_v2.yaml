@@ -1,0 +1,90 @@
+# EMIR v2 studies. All hyper-parameters below were chosen on validation data of
+# tuning seeds 100-102 (results/emir_tune/v2*, results/baseline_tune/*).
+base: experiments.yaml
+
+v2: &v2 {pop_size: 64, sigma0: 4.0, p_damaged: 0.5, r_add: 16.0, guidance: fd, refresh_every: 1, fd_batch: 250, guided_beta: 0.5, n_inject: 32}
+v1: &v1 {pop_size: 64, sigma0: 4.0, p_damaged: 0.5, r_add: 16.0}
+
+lesions_all: &lesions_all
+  - {type: random, severities: [0.1, 0.3, 0.5]}
+  - {type: neuron, severities: [0.1, 0.3, 0.5]}
+  - {type: targeted_magnitude, severities: [0.1, 0.3, 0.5]}
+  - {type: targeted_saliency, severities: [0.1, 0.3, 0.5]}
+lesions_four: &lesions_four
+  - {type: random, severities: [0.3]}
+  - {type: neuron, severities: [0.3]}
+  - {type: targeted_magnitude, severities: [0.1]}
+  - {type: targeted_saliency, severities: [0.1]}
+
+studies:
+  # Headline: EMIR v2 vs tuned baselines at matched compute, 30 seeds, all lesions.
+  v2_matched:
+    seeds: [0, 30]
+    lesions: *lesions_all
+    arms:
+      - {name: emir_v2@300, method: emir, hparams: *v2, budgets: [0.001, 0.01, 0.05, 0.10], compute: 300}
+      - {name: emir_v2@3k, method: emir, hparams: *v2, budgets: [0.001, 0.01, 0.05, 0.10], compute: 3000, save_info: true}
+      - {name: global_ft@300, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.01, 0.05, 0.10], compute: 300}
+      - {name: global_ft@300, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 300}
+      - {name: global_ft@3k, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.01, 0.05, 0.10], compute: 3000}
+      - {name: global_ft@3k, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 3000}
+      - {name: random_search@3k, method: random_search, hparams: {batched: true, sigma: 2.0}, budgets: [0.01, 0.05, 0.10], compute: 3000}
+    out: results/emir_v2/matched
+
+  # Component ablations (budget 5%, 3k passes, 10 seeds).
+  ablations:
+    seeds: [0, 10]
+    lesions: *lesions_four
+    arms:
+      - {name: v2_full, method: emir, hparams: *v2, budgets: [0.05], compute: 3000}
+      - {name: v1_no_guidance, method: emir, hparams: *v1, budgets: [0.05], compute: 3000}
+      - {name: no_refresh, method: emir, hparams: {<<: *v2, refresh_every: 0}, budgets: [0.05], compute: 3000}
+      - {name: no_guided_seeding, method: emir, hparams: {<<: *v2, seed_guided: false}, budgets: [0.05], compute: 3000}
+      - {name: no_momentum, method: emir, hparams: {<<: *v2, guided_beta: 0.0}, budgets: [0.05], compute: 3000}
+      - {name: full_batch_fd, method: emir, hparams: {<<: *v2, fd_batch: null}, budgets: [0.05], compute: 3000}
+      - {name: no_crossover, method: emir, hparams: {<<: *v2, p_crossover: 0.0}, budgets: [0.05], compute: 3000}
+      - {name: no_self_adaptation, method: emir, hparams: {<<: *v2, tau: 0.0}, budgets: [0.05], compute: 3000}
+      - {name: no_ga_variation, method: emir, hparams: {<<: *v2, p_crossover: 0.0, r_perturb: 0.0, r_move: 0.0, r_add: 0.0, r_del: 0.0}, budgets: [0.05], compute: 3000}
+      - {name: plus_es, method: emir, hparams: {<<: *v2, es_every: 5}, budgets: [0.05], compute: 3000}
+      - {name: plus_regrow, method: emir, hparams: {<<: *v2, regrow: true}, budgets: [0.05], compute: 3000}
+      - {name: plus_behavior_obj, method: emir, hparams: {<<: *v2, objectives: [loss, cost, behavior]}, budgets: [0.05], compute: 3000, teacher: true, save_info: true}
+      - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
+      - {name: global_ft_kd, method: global_ft, hparams: {lr: 3.0e-3, kd_weight: 1.0}, budgets: [0.05], compute: 3000, teacher: true}
+      - {name: global_ft_regrow, method: global_ft, hparams: {lr: 3.0e-3, regrow: true}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/ablations
+
+  # Experiment A: restoration-oriented vs reorganisation-oriented repair.
+  exp_a:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: neuron, severities: [0.3]}
+      - {type: targeted_magnitude, severities: [0.1]}
+    arms:
+      - {name: reorg, method: emir, hparams: *v2, budgets: [0.05], compute: 3000}
+      - {name: reorg_regrow, method: emir, hparams: {<<: *v2, regrow: true}, budgets: [0.05], compute: 3000}
+      - {name: restoration, method: emir, hparams: {<<: *v2, regrow: true, objectives: [loss, cost, dist_w0], r_restore: 4.0}, budgets: [0.05], compute: 3000, give_w0: true, save_info: true}
+      - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
+      - {name: global_ft_regrow, method: global_ft, hparams: {lr: 3.0e-3, regrow: true}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/exp_a
+
+  # Generalisation (run with configs/gen_fashion.yaml / configs/gen_wide.yaml).
+  generalization:
+    seeds: [0, 10]
+    lesions: *lesions_four
+    arms:
+      - {name: emir_v1, method: emir, hparams: *v1, budgets: [0.05], compute: 3000}
+      - {name: emir_v2, method: emir, hparams: *v2, budgets: [0.001, 0.05], compute: 3000}
+      - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
+      - {name: global_ft, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 3000}
+      - {name: random_search, method: random_search, hparams: {batched: true, sigma: 2.0}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/gen_mnist   # overridden by the generalisation configs
+
+exp_bcd:
+  methods:
+    emir_v2: {method: emir, hparams: *v2, budget: 0.05, compute: 3000, n_runs: 6}
+    emir_v2_0.1pct: {method: emir, hparams: *v2, budget: 0.001, compute: 3000, n_runs: 6}
+    global_ft_0.1pct: {method: global_ft, hparams: {lr: 1.0e-2}, budget: 0.001, compute: 3000, n_runs: 1}
+    global_ft_5pct: {method: global_ft, hparams: {lr: 3.0e-3}, budget: 0.05, compute: 3000, n_runs: 1}
+    random_subset_ft_0.1pct: {method: random_subset_ft, hparams: {lr: 1.0e-2}, budget: 0.001, compute: 3000, n_runs: 6}
+  out: results/emir_v2/bcd

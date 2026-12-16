@@ -101,6 +101,7 @@ DEFAULTS: dict[str, Any] = {
     "fd_batch": None,      # None = full repair set; int = random mini-batch per estimate (cheaper, noisier)
     "prior_alpha": 1.0,
     "p_uniform": 0.1,
+    "seed_guided": True,   # seed the initial population with guided candidates (when guidance is on)
     "seed_fracs": [0.0625, 0.25, 1.0],
     "seed_lrs": [0.03, 0.1, 0.3, 1.0, 3.0],
     "refresh_every": 0,    # 0 = estimate once
@@ -346,7 +347,7 @@ class EMIR(RepairMethod):
         n_act = torch.exp(u * math.log(K + 1)).floor().clamp(1, K).long()
         n_act[0] = 0
         active = torch.arange(K, device=dev)[None, :] < n_act[:, None]
-        if guided:
+        if guided and hp["seed_guided"]:
             sizes = sorted({max(1, int(round(f * K))) for f in hp["seed_fracs"]})
             seeds = self._guided(space, torch.zeros(space.n, device=dev), g, sizes, list(hp["seed_lrs"]))[: P // 2]
             s_idx, s_delta, s_act = self._to_genomes(seeds, K)

@@ -1,0 +1,4 @@
+combo,batched,sigma,mean_val_acc_over_lesions
+0,True,2.0,0.5416583207746346
+1,True,4.0,0.5286999853948752
+2,True,8.0,0.5258916529516379

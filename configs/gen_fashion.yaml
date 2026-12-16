@@ -1,0 +1,6 @@
+# Generalisation: Fashion-MNIST, same 784-128-64-10 MLP; hyper-parameters
+# transferred from MNIST unchanged for every method (no re-tuning).
+base: emir_v2.yaml
+data: {dataset: fashion_mnist}
+studies:
+  generalization: {out: results/emir_v2/gen_fashion}
