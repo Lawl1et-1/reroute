@@ -65,3 +65,17 @@ reviewed and reverted. Newest at the bottom.
 - **Observation**: gradient-based regrowth cannot revive dead neurons (zero
   activation and zero ReLU slope → exactly zero gradient for all their
   connections). Black-box regrowth is not limited this way in principle.
+- **EMIR v2 tuning (validation, tuning seeds)**: refresh the sensitivity every
+  generation, mini-batch finite differences on 250 repair images (a 4× cheaper,
+  noisier estimate – like SGD vs GD), momentum 0.5, 32 guided injections.
+  Validation accuracy (mean of 4 lesion conditions): v1 60.0% → v2 76.6%
+  (refresh every 5) → 81.2% (every 2) → 90.1% (every gen, FD batch 250,
+  momentum 0.5); tuned global FT 92.9%.
+- **Extra black-box baseline: separable CMA-ES** on the same forward-only
+  sensitivity support, tuned the same way (σ0 0.3, pop 16; val 87.3%). It asks
+  whether EMIR's GA/NSGA-II adds anything over a standard ES.
+- **Random search σ** tuned: σ = 2 (val 56.0% vs 53.6% at 0.5; 4 and 8 worse).
+- **Global FT at a 0.1% budget**: lr 1e-2 ≈ 3e-3 (78.4% vs 78.2%); 1e-2 used.
+- **Minimal-intervention selection** (`select: min_cost_within`): among the
+  final population, the cheapest repair whose repair-set loss is within a
+  tolerance of the best. Evaluated in its own study, not tuned on test.

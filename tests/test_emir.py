@@ -178,3 +178,13 @@ def test_emir_min_cost_selection_is_cheaper(damaged: NetState, data: MNISTData, 
     a = run_repair(build_repair("emir", **hp), damaged, data.train, 0.05, 600, seed=0, ref=ref)
     b = run_repair(build_repair("emir", **hp, select="min_cost_within", select_tol=0.2), damaged, data.train, 0.05, 600, seed=0, ref=ref)
     assert b["n_modified"] <= a["n_modified"]
+
+
+def test_cmaes_baseline_contract_and_gradient_free(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    row = run_repair(build_repair("cmaes", popsize=8, fd_batch=100), damaged, data.train, 0.05, 300, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params) and row["compute_used"] <= 300 + 1e-9
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.01, damaged.n_params), compute_budget=300, seed=0)
+    with torch.inference_mode():
+        res = build_repair("cmaes", popsize=8, fd_batch=100).repair(ctx)
+    probe = RepairContext(damaged, data.train, None, compute_budget=2, seed=0)
+    assert probe.loss(res.params) <= probe.loss(damaged.params) + 1e-6

@@ -90,6 +90,9 @@ studies:
       - {name: v2_min_cost_tol20pct, method: emir, hparams: {<<: *v2, select: min_cost_within, select_tol: 0.20}, budgets: [0.05], compute: 3000}
       - {name: global_ft_0.1pct, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 3000}
       - {name: global_ft_1pct, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.01], compute: 3000}
+      - {name: v2_0.1pct, method: emir, hparams: *v2, budgets: [0.001], compute: 3000}
+      - {name: sep_cmaes, method: cmaes, hparams: {sigma0: 0.3, popsize: 16, fd_batch: 250}, budgets: [0.001, 0.05], compute: 3000}
+      - {name: global_ft_5pct, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/selection
 
 exp_bcd:
