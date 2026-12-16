@@ -114,3 +114,9 @@ def test_runner_catches_cheating(damaged: NetState, data: MNISTData, ref: Refere
 
     with pytest.raises(ContractViolation):
         run_repair(Cheater(), damaged, data.train, 0.05, 10, seed=0, ref=ref)
+
+
+def test_random_search_batched_contract(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    row = run_repair(build_repair("random_search", batched=True, chunk=8), damaged, data.train, 0.05, 30, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
+    assert row["compute_used"] <= 30 + 1e-9 and row["n_candidates"] == 29

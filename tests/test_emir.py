@@ -85,3 +85,14 @@ def test_emir_minibatch_fitness(damaged: NetState, data: MNISTData, ref: Referen
 def test_emir_rejects_unknown_hparam() -> None:
     with pytest.raises(KeyError):
         build_repair("emir", popsize=3)
+
+
+def test_emir_es_variant_contract(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    hp = {"pop_size": 16, "es_every": 2, "es_pairs": 4, "es_steps": 2}
+    row = run_repair(build_repair("emir", **hp), damaged, data.train, 0.05, 400, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
+    assert row["compute_used"] <= 400 + 1e-9
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.05, damaged.n_params), compute_budget=400, seed=0)
+    with torch.inference_mode():
+        res = build_repair("emir", **hp).repair(ctx)
+    assert res.info["es_refinements"] >= 1

@@ -25,6 +25,15 @@ Variation
     uniformly random surviving parameter. Deltas are scaled by the standard
     deviation of the surviving weights of the gene's tensor.
 
+Optional ES refinement (``es_every > 0``)
+    Every ``es_every`` generations one random member of the non-dominated
+    front (with L0 > 0) gets ``es_steps`` antithetic evolution-strategy steps
+    on the deltas of its active genes (``2 * es_pairs`` probes per step,
+    centered-rank fitness shaping); the refined deltas replace the original
+    only if the repair loss improves (Lamarckian). The support – *where* to
+    intervene – is still chosen by the GA; the ES tunes *how much*. Still no
+    backpropagation; every probe is charged.
+
 Output
     The lowest-repair-loss member of the final population (which respects
     L0 ≤ k by construction). The final non-dominated front (L0, loss) is
@@ -63,7 +72,20 @@ DEFAULTS: dict[str, Any] = {
     "r_del": 1.0,          # expected deleted genes per child
     "k_cap_frac": 0.30,    # genome length when the budget is unconstrained
     "eval_batch": None,    # None = full repair set; int = random mini-batch per generation
+    # optional Lamarckian ES refinement of deltas (black-box; 0 = off = pure GA)
+    "es_every": 0,         # refine one front member every N generations
+    "es_pairs": 16,        # antithetic pairs per ES step (2 * es_pairs evaluations)
+    "es_sigma": 0.1,       # ES probe size, in units of weight std
+    "es_lr": 0.5,          # ES step size, in units of es_sigma * weight std
+    "es_steps": 4,         # ES steps per refinement
 }
+
+
+def _centered_ranks(x: torch.Tensor) -> torch.Tensor:
+    """Fitness shaping: map values to centered ranks in [-0.5, 0.5]."""
+    r = torch.empty_like(x)
+    r[torch.argsort(x)] = torch.arange(x.numel(), device=x.device, dtype=x.dtype)
+    return r / max(x.numel() - 1, 1) - 0.5
 
 
 class _Space:
@@ -168,7 +190,7 @@ class EMIR(RepairMethod):
         if ctx.meter.remaining < P * frac + final_cost:
             raise ValueError(f"compute budget {ctx.compute_budget} too small for one EMIR population of {P}")
         f = evaluate(idx, delta, active)
-        n_gen, n_evals = 0, P
+        n_gen, n_evals, n_es, n_es_accepted = 0, P, 0, 0
 
         while ctx.meter.remaining >= P * frac + final_cost:
             ranks = nondominated_sort(f)
@@ -212,6 +234,36 @@ class EMIR(RepairMethod):
             idx, delta, active, sigma, f = idx[kt], delta[kt], active[kt], sigma[kt], f_all[keep]
             n_gen += 1
 
+            # optional ES refinement of the deltas of one front member (Lamarckian)
+            n_pairs, n_steps = int(hp["es_pairs"]), int(hp["es_steps"])
+            es_cost = (n_steps * 2 * n_pairs + 1) * frac
+            if hp["es_every"] and n_gen % int(hp["es_every"]) == 0 and ctx.meter.remaining >= es_cost + P * frac + final_cost:
+                front = np.flatnonzero((nondominated_sort(f) == 0) & (f[:, 1] > 0))
+                if front.size:
+                    t = int(rng.choice(front))
+                    on = torch.nonzero(active[t]).reshape(-1)
+                    d = delta[t, on].clone()
+                    sc = space.scale[idx[t, on]] * float(hp["es_sigma"])
+                    for _ in range(n_steps):
+                        eps = torch.randn(n_pairs, on.numel(), generator=gen, device=dev)
+                        probes = torch.cat([d + sc * eps, d - sc * eps])
+                        trial = delta[t].expand(2 * n_pairs, -1).clone()
+                        trial[:, on] = probes
+                        fl = evaluate(idx[t].expand(2 * n_pairs, -1), trial, active[t].expand(2 * n_pairs, -1))
+                        u = _centered_ranks(torch.as_tensor(fl[:, 0], device=dev, dtype=torch.float32))
+                        g = ((u[:n_pairs] - u[n_pairs:])[:, None] * eps).mean(0)
+                        d = d - float(hp["es_lr"]) * sc * g
+                        n_evals += 2 * n_pairs
+                    new_delta = delta[t].clone()
+                    new_delta[on] = d
+                    f_new = evaluate(idx[t : t + 1], new_delta[None], active[t : t + 1])
+                    n_evals += 1
+                    n_es += 1
+                    if f_new[0, 0] < f[t, 0]:
+                        delta[t] = new_delta
+                        f[t] = f_new[0]
+                        n_es_accepted += 1
+
         if bs is not None:  # noisy mini-batch fitness -> re-score on the full repair set
             params, l0, _ = space.materialize(idx, delta, active)
             f = np.stack([ctx.loss_batch(params).cpu().numpy(), l0.cpu().numpy()], 1).astype(np.float64)
@@ -236,5 +288,7 @@ class EMIR(RepairMethod):
             "front": front,
             "sigma_final_median": float(sigma.median().item()),
             "damaged_pool": int(space.damaged_pool.numel()),
+            "es_refinements": n_es,
+            "es_accepted": n_es_accepted,
         }
         return RepairResult(params, update_mask, info)

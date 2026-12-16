@@ -1,0 +1,40 @@
+# EMIR vs baselines on the evaluation seeds (test set), same lesions / repair
+# sets as results/sweep (identical seed derivation).
+base: emir.yaml
+
+studies:
+  # (A) compute-matched comparison, all lesions, small budgets, 30 seeds.
+  #     300-pass baselines are already in results/sweep (same damaged nets);
+  #     global_ft@300 is re-run here as a reproducibility check against them.
+  #     Budget 0.001 (109 params) for global_ft = the L0 EMIR actually ends up using.
+  matched:
+    seeds: [0, 30]
+    lesions:
+      - {type: random, severities: [0.1, 0.3, 0.5]}
+      - {type: neuron, severities: [0.1, 0.3, 0.5]}
+      - {type: targeted_magnitude, severities: [0.1, 0.3, 0.5]}
+      - {type: targeted_saliency, severities: [0.1, 0.3, 0.5]}
+    arms:
+      - {name: emir@300, method: emir, budgets: [0.01, 0.05, 0.10], compute: 300}
+      - {name: emir@3k, method: emir, budgets: [0.01, 0.05, 0.10], compute: 3000}
+      - {name: global_ft@300, method: global_ft, budgets: [0.001, 0.01, 0.05, 0.10], compute: 300}
+      - {name: global_ft@3k, method: global_ft, budgets: [0.001, 0.01, 0.05, 0.10], compute: 3000}
+      - {name: random_search@300, method: random_search, hparams: {batched: true}, budgets: [0.01, 0.05, 0.10], compute: 300}
+      - {name: random_search@3k, method: random_search, hparams: {batched: true}, budgets: [0.01, 0.05, 0.10], compute: 3000}
+    out: results/emir/matched
+
+  # (B) compute scaling to 30k passes, budget 5%, 10 seeds.
+  scaling:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3, 0.5]}
+      - {type: neuron, severities: [0.3, 0.5]}
+      - {type: targeted_magnitude, severities: [0.1, 0.3]}
+      - {type: targeted_saliency, severities: [0.1, 0.3]}
+    arms:
+      - {name: emir@30k, method: emir, budgets: [0.05], compute: 30000}
+      - {name: emir_es@30k, method: emir, hparams: {es_every: 1, es_pairs: 32, es_steps: 8}, budgets: [0.05], compute: 30000}
+      - {name: global_ft@30k, method: global_ft, budgets: [0.05], compute: 30000}
+      - {name: global_ft@30k_0.1pct, method: global_ft, budgets: [0.001], compute: 30000}
+      - {name: random_search@30k, method: random_search, hparams: {batched: true}, budgets: [0.05], compute: 30000}
+    out: results/emir/scaling

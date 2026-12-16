@@ -37,6 +37,30 @@ class RandomSearchRepair(RepairMethod):
         gen = make_generator(ctx.seed + 104729)
         best, best_loss = base, ctx.loss(base)
         n_candidates, n_improved = 0, 0
+        if self.hparams.get("batched", False):
+            # Same algorithm, candidates drawn on-device in chunks and scored with the
+            # batched oracle. Different random stream from the sequential path (which
+            # is kept as the default so results/sweep stays bit-reproducible).
+            dev_gen = torch.Generator(device=ctx.device).manual_seed(ctx.seed + 104729)
+            chunk = int(self.hparams.get("chunk", 64))
+            while ctx.meter.remaining >= 1.0:
+                c = int(min(chunk, ctx.meter.remaining // 1.0))
+                pop = {
+                    k: torch.where(update_mask[k], v + torch.randn((c, *v.shape), generator=dev_gen, device=v.device) * (sigma * std[k]), v)
+                    for k, v in base.items()
+                }
+                losses = ctx.loss_batch(pop).tolist()
+                for i, loss in enumerate(losses):
+                    n_candidates += 1
+                    if loss < best_loss:
+                        best, best_loss = {k: v[i] for k, v in pop.items()}, loss
+                        n_improved += 1
+            changed = best is not base
+            return RepairResult(
+                {k: v.clone() for k, v in best.items()},
+                update_mask,
+                {"n_candidates": n_candidates, "n_improved": n_improved, "kept_damaged": not changed, "n_selected": mask_count(update_mask), "loss_last": best_loss},
+            )
         while ctx.meter.remaining >= 1.0:
             cand = {}
             for k, v in base.items():
