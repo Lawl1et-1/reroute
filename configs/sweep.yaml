@@ -1,0 +1,16 @@
+# Full experiment: 30 seeds x 4 lesion types x 3 severities x repair methods x budgets.
+# Each seed trains its own f0 (seed controls init, batch order, lesion,
+# repair set and repair randomness), so the CIs include f0 variability.
+base: default.yaml
+
+sweep:
+  seeds: [0, 30]                 # range(0, 30)
+  lesions:
+    - {type: random, severities: [0.1, 0.3, 0.5]}
+    - {type: neuron, severities: [0.1, 0.3, 0.5]}
+    - {type: targeted_magnitude, severities: [0.1, 0.3, 0.5]}
+    - {type: targeted_saliency, severities: [0.1, 0.3, 0.5]}
+  budgets: [0.01, 0.05, 0.10, 0.20, 0.30, all]
+  methods: [global_ft, local_ft, random_subset_ft, random_search]
+  budget_free_methods: [retrain]  # always modify every surviving parameter
+  out: results/sweep
