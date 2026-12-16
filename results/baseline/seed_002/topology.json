@@ -1,0 +1,32 @@
+{
+  "sizes": [
+    784,
+    128,
+    64,
+    10
+  ],
+  "activation": "relu",
+  "param_shapes": {
+    "fc1.weight": [
+      128,
+      784
+    ],
+    "fc1.bias": [
+      128
+    ],
+    "fc2.weight": [
+      64,
+      128
+    ],
+    "fc2.bias": [
+      64
+    ],
+    "fc3.weight": [
+      10,
+      64
+    ],
+    "fc3.bias": [
+      10
+    ]
+  }
+}

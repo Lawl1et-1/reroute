@@ -10,7 +10,93 @@ Repair: black-box, no backpropagation, NSGA-II multi-objective selection) will b
 added in a later stage. This repository is the experimental environment and the
 classical baselines EMIR will be compared against. **EMIR is not implemented yet.**
 
-<!-- RESULTS -->
+## Results so far (baselines only, 30 seeds)
+
+All numbers are test accuracy, mean over 30 seeds; 95% CIs are in
+[`results/sweep/summary.md`](results/sweep/summary.md) /
+[`summary.csv`](results/sweep/summary.csv). CI half-widths are ≤ ±0.4 points
+for global FT and retrain on random/neuron lesions, ≤ ±3 points for the other
+methods there, and up to ±4.5 points on targeted lesions. The
+reference network f0 reaches **97.55%** [97.49, 97.61] (val 97.41%).
+
+![Recovery vs severity](results/figures/fig1_recovery_vs_severity.png)
+
+![Cost vs accuracy](results/figures/fig2_cost_vs_accuracy.png)
+
+| lesion | sev. | damaged | global FT 1% | global FT 10% | global FT all | local FT 10% | random-k FT 10% | random search 10% | retrain |
+|---|---|---|---|---|---|---|---|---|---|
+| random | 10% | 96.4 | 97.4 | 97.4 | 97.2 | 97.3 | 97.4 | 96.7 | 88.7 |
+| random | 30% | 86.5 | **96.2** | 96.5 | 96.1 | 96.2 | 96.4 | 89.6 | 88.3 |
+| random | 50% | 61.2 | 92.9 | 94.5 | 94.1 | 93.4 | 93.6 | 67.3 | 88.1 |
+| neuron (h1) | 10% | 96.3 | 97.3 | 97.4 | 97.3 | 97.4 | 97.4 | 96.5 | 88.6 |
+| neuron (h1) | 30% | 90.5 | 96.1 | 96.6 | 96.7 | 96.5 | 96.5 | 92.1 | 88.5 |
+| neuron (h1) | 50% | 81.7 | 93.9 | 95.4 | 95.6 | 95.0 | 95.2 | 84.6 | 88.2 |
+| targeted \|w\| | 10% | 17.3 | 80.2 | 89.5 | 89.7 | 89.8 | 78.6 | 19.6 | 88.3 |
+| targeted \|w\| | 30% | 10.0 | 55.5 | 84.9 | 87.7 | 77.6 | 47.0 | 10.3 | 87.8 |
+| targeted \|w\| | 50% | 9.9 | 42.0 | 76.0 | 85.1 | 63.9 | 36.1 | 10.0 | 87.5 |
+| targeted saliency | 10% | 15.7 | 67.6 | 85.7 | 89.5 | 86.2 | 50.0 | 17.3 | 88.0 |
+| targeted saliency | 30% | 9.4 | 37.0 | 59.2 | 75.5 | 54.4 | 27.1 | 10.0 | 86.0 |
+| targeted saliency | 50% | 10.1 | 24.9 | 38.3 | 51.6 | 35.6 | 17.7 | 10.5 | **82.8** |
+
+Budgets are fractions of all 109,386 parameters (1% ≈ 1,094 parameters).
+Retrain always modifies every surviving parameter (≈ 67k–77k).
+
+**Reference level for "distance to f0".** Two *independently trained* f0s
+(15 disjoint seed pairs) disagree on **2.6%** of test images, have
+KL = 0.088 and linear CKA = 0.92 (hidden 1) / 0.90 (hidden 2), with weight
+cosine ≈ 0.01 ([`f0_reference.json`](results/sweep/f0_reference.json)).
+Distances below should be read against these numbers, not against 0.
+
+### What the baselines show (and do not show)
+
+1. **Diffuse damage is cheap to repair.** After removing 30% of connections at
+   random (86.5%), tuning the 1% of parameters with the largest gradient
+   recovers 86% of the lost accuracy (96.2%). Beyond ~5–10% of parameters
+   nothing improves, and tuning everything is slightly *worse* (96.1% vs 96.5%;
+   1,000 repair images → mild overfitting). Same picture for neuron lesions.
+2. **The repaired networks are new solutions that behave like f0, and in
+   these settings they stay closer to f0 than an independently trained
+   network does.** With random-30% damage and a 1% repair, the repaired network
+   disagrees with f0 on 3.0% of inputs (the independent-f0 level is 2.6%), and
+   its representations stay close (CKA 0.985 / 0.948, above the 0.92 / 0.90
+   independent level). The surviving weights moved by 5.7% of their norm.
+3. **Targeted damage is a different regime.** Removing the top 10% of weights
+   by |w| or by saliency drops the network to chance (~10–17%). Here
+   recovery depends strongly on the budget and on *which* parameters are
+   chosen: at 1–10% of parameters, gradient-selected parameters (global FT)
+   beat randomly chosen ones by 11–54 points. At 50% saliency damage every
+   fine-tuning variant fails (≤ 52%) while **retraining from scratch reaches
+   82.8%**: starting from the damaged weights is then a *handicap*, not a help.
+4. **Local repair is competitive but rarely better.** Restricting changes to
+   the units that lost inputs matches global FT on random and neuron lesions,
+   is worse on |w|-targeted lesions at equal L0, and roughly equal on
+   saliency-targeted ones. For neuron lesions the local
+   region is exhausted at 3.8–6.8% of parameters (only hidden-2 units are
+   damaged), which caps its cost.
+5. **Gradient-free random search is weak.** With the same compute (300 forward
+   passes) and random parameter subsets, it recovers a few points after
+   diffuse damage (e.g. 86.5 → 89.6%) and **nothing** after targeted damage. In
+   7% of runs (151 / 2,160) no perturbation beat the damaged network, so it
+   was returned unchanged. This is the bar a black-box method such as EMIR
+   must clear, and it shows how much *where to intervene* matters.
+6. **Retraining from scratch on 1,000 images with the same compute** gives
+   a flat ~88% regardless of the lesion, below every fine-tuning method on
+   mild/diffuse damage and above all of them on severe targeted damage. It
+   is far from f0 in behaviour (11–14% disagreement) and representation
+   (CKA 0.78–0.81 / 0.68–0.72).
+
+Caveats: one architecture, one dataset, one repair-set size and one compute
+budget. Hyper-parameters (lr, σ) were not tuned for any method. The local
+region rule and the random-search σ are one reasonable choice each, not an
+exhaustive comparison. Recovery fractions are noisy where damage is small
+(small denominator). These are baselines, not evidence about EMIR.
+
+![Representation similarity](results/figures/fig3_representation.png)
+
+### First milestone (seed 0, [`results/milestone/`](results/milestone/milestone.json))
+
+f0 test 97.69% → 30% random lesion 89.33% → global FT on 1% of parameters
+96.34%, 5% 96.48%, 10% 96.49%, 20% 96.53%, 30% 96.46%, all surviving 96.15%.
 
 ## Setup
 

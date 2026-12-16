@@ -1,0 +1,8 @@
+{
+  "python": "3.12.9",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce GTX 1660 Ti with Max-Q Design",
+  "config_hash": "7712bc93cb5f"
+}
