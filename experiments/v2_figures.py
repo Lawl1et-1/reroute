@@ -80,11 +80,13 @@ def fig7_and_8() -> None:
     v1 = [r for r in runs(Path("results/emir/matched")) if r["arm"] == "emir@3k" and r["seed"] in seeds]
     for r in v1:
         r["arm"] = "emir_v1@3k"
-    S = summ(v2 + v1)
+    lean = [r for r in runs(V2 / "lean_matched") if r["seed"] in seeds]
+    S = summ(v2 + v1 + lean)
     n = len(seeds)
     arms = [("emir_v1@3k", "0.05", GREEN, "o", ":", "EMIR v1 (GA), budget 5% (uses ~100 params)"),
             ("emir_v2@3k", "0.05", GREEN, "o", "-", "EMIR v2, budget 5%"),
             ("emir_v2@3k", "0.001", GREEN, "^", "--", "EMIR v2, budget 0.1%"),
+            ("emir_v2_lean@3k", "0.05", AQUA, "o", "-", "EMIR v2-lean, budget 5%"),
             ("global_ft@3k", "0.05", BLUE, "s", "-", "global FT (tuned), 5%"),
             ("global_ft@3k", "0.001", BLUE, "v", "--", "global FT (tuned), 0.1%"),
             ("random_search@3k", "0.05", YELLOW, "D", "-", "random search (tuned), 5%")]
@@ -122,7 +124,7 @@ def fig7_and_8() -> None:
         ref = S[(les, s, "emir_v2@3k", "0.05")]
         ax.axhline(ref["f0_acc_mean"], color=INK, ls="--", lw=1.2, label="intact f0")
         ax.axhline(ref["damaged_acc_mean"], color=MUTED, lw=1.5, label="damaged")
-        for arm, col, mk, lab in (("emir_v2@3k", GREEN, "o", "EMIR v2, 3k"), ("emir_v2@300", GREEN, "o", "EMIR v2, 300"),
+        for arm, col, mk, lab in (("emir_v2@3k", GREEN, "o", "EMIR v2, 3k"), ("emir_v2@300", GREEN, "o", "EMIR v2, 300"), ("emir_v2_lean@3k", AQUA, "^", "EMIR v2-lean, 3k"),
                                   ("global_ft@3k", BLUE, "s", "global FT, 3k"), ("global_ft@300", BLUE, "s", "global FT, 300"),
                                   ("random_search@3k", YELLOW, "D", "random search, 3k")):
             pts = sorted([v for k, v in S.items() if k[0] == les and k[1] == s and k[2] == arm], key=lambda p: p["n_modified_mean"])
@@ -410,9 +412,52 @@ def fig14() -> None:
     plt.close(fig)
 
 
+def fig15() -> None:
+    tiny = runs(V2 / "tiny_budget")
+    sizes = {n: runs(V2 / f"repair_size_{n}") for n in (250, 1000, 4000)}
+    if not tiny and not any(sizes.values()):
+        return
+    fig, axes = plt.subplots(1, 6, figsize=(20, 3.8))
+    if tiny:
+        S = summ(tiny)
+        for ax, les in zip(axes[:4], LESIONS):
+            style(ax)
+            sev = next(k[1] for k in S if k[0] == les)
+            for arm, col, mk, lab in (("v2_lean", AQUA, "o", "EMIR v2-lean"), ("v2_lean_no_ga", MUTED, "x", "v2-lean without GA variation"), ("global_ft", BLUE, "s", "global FT")):
+                pts = sorted([v for k, v in S.items() if k[0] == les and k[2] == arm], key=lambda v: v["n_modified_mean"])
+                ax.errorbar([p["n_modified_mean"] for p in pts], [p["acc_mean"] for p in pts], yerr=[[p["acc_mean"] - p["acc_lo"] for p in pts], [p["acc_hi"] - p["acc_mean"] for p in pts]],
+                            color=col, marker=mk, lw=1.8, capsize=2, label=lab)
+            ax.axhline(pts[0]["damaged_acc_mean"], color=MUTED, lw=1, ls=":")
+            ax.set_xscale("log")
+            ax.set_title(f"{TITLES[les]} {float(sev):.0%}", fontsize=10)
+            ax.set_xlabel("modified parameters", fontsize=9)
+        axes[0].set_ylabel("test accuracy", fontsize=9)
+        axes[0].legend(frameon=False, fontsize=7.5)
+    for ax, les in zip(axes[4:], ("random", "targeted_magnitude")):
+        style(ax)
+        for arm, col, mk, lab in (("v2_lean", AQUA, "o", "EMIR v2-lean"), ("global_ft", BLUE, "s", "global FT"), ("global_ft_kd", ORANGE, "^", "global FT + distillation")):
+            xs, ys, lo, hi = [], [], [], []
+            for n, rows in sizes.items():
+                sel = [float(r["acc"]) for r in rows if r["lesion"] == les and r["arm"] == arm]
+                if sel:
+                    m, l_, h_ = mean_ci(sel)
+                    xs.append(n), ys.append(m), lo.append(m - l_), hi.append(h_ - m)
+            if xs:
+                ax.errorbar(xs, ys, yerr=[lo, hi], color=col, marker=mk, lw=1.8, capsize=2, label=lab)
+        ax.set_xscale("log")
+        ax.set_xticks([250, 1000, 4000], ["250", "1000", "4000"])
+        ax.set_title(f"repair-set size, {TITLES[les]}", fontsize=10)
+        ax.set_xlabel("repair images", fontsize=9)
+    axes[4].legend(frameon=False, fontsize=7.5)
+    fig.suptitle("Left: tiny budgets (11-109 parameters). Right: effect of the repair-set size (budget 5%, 3k passes). 10 seeds.", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.savefig(FIG / "fig15_tiny_budget_repair_size.png", dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
-    for f in (fig7_and_8, fig9_and_10, fig11, fig12, fig13, fig14):
+    for f in (fig7_and_8, fig9_and_10, fig11, fig12, fig13, fig14, fig15):
         try:
             f()
             print("ok", f.__name__)
