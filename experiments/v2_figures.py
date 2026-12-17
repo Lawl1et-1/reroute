@@ -374,21 +374,26 @@ def fig14() -> None:
     ax.legend(frameon=False, fontsize=6.5)
     ax = axes[1]
     style(ax)
-    meths = list(dict.fromkeys(r["method"] for r in c))
-    lesions = list(dict.fromkeys(r["lesion"] for r in c))
-    width = 0.8 / (3 * len(lesions))
-    k = 0
-    for les in lesions:
-        for key, alpha, lab in (("acc_b_damaged", 0.3, "unseen lesion B, unrepaired"), ("acc_b_transferred", 0.65, "B + intervention found for A"), ("acc_b_direct", 1.0, "B repaired directly")):
-            vals = [mean_ci([float(r[key]) for r in c if r["method"] == m and r["lesion"] == les]) for m in meths]
-            ax.bar(np.arange(len(meths)) + (k - 1.5 * len(lesions) + 0.5) * width, [v[0] for v in vals], width * 0.9,
-                   color=BLUE if les == "random" else MAGENTA, alpha=alpha, yerr=[[v[0] - v[1] for v in vals], [v[2] - v[0] for v in vals]], capsize=1.5,
-                   label=f"{TITLES[les]}: {lab}")
-            k += 1
-    ax.set_xticks(range(len(meths)), meths, fontsize=7, rotation=15)
-    ax.set_ylabel("test accuracy on lesion B", fontsize=9)
-    ax.set_title("C: transfer of a repair to an unseen lesion", fontsize=10)
-    ax.legend(frameon=False, fontsize=6.5)
+    t = []
+    for p in sorted(Path("results/emir_v2/transfer/runs").glob("seed_*.csv")):
+        with open(p, encoding="utf-8") as fh:
+            t += list(csv.DictReader(fh))
+    if t:
+        pairs_ab = list(dict.fromkeys((r["lesion_a"], r["lesion_b"]) for r in t))
+        meths = ["emir_v2", "global_ft_5pct"]
+        width = 0.13
+        k = 0
+        for mi, meth in enumerate(meths):
+            for key, alpha, lab in (("acc_b_damaged", 0.25, "B unrepaired"), ("acc_b_transferred", 0.6, "B + repair found for A"), ("acc_b_direct", 1.0, "B repaired directly")):
+                vals = [mean_ci([float(r[key]) for r in t if r["method"] == meth and (r["lesion_a"], r["lesion_b"]) == ab]) for ab in pairs_ab]
+                ax.bar(np.arange(len(pairs_ab)) + (k - 2.5) * width, [v[0] for v in vals], width * 0.9, color=GREEN if meth == "emir_v2" else BLUE, alpha=alpha,
+                       yerr=[[v[0] - v[1] for v in vals], [v[2] - v[0] for v in vals]], capsize=1.5, label=f"{meth}: {lab}")
+                k += 1
+        short = lambda s_: s_.replace("targeted_magnitude", "|w|").replace("targeted_saliency", "sal").replace("random", "rand").replace("neuron", "neur")
+        ax.set_xticks(range(len(pairs_ab)), [f"{short(a)}\n→ {short(b)}" for a, b in pairs_ab], fontsize=7)
+        ax.set_ylabel("test accuracy on unseen lesion B", fontsize=9)
+        ax.set_title("C: transfer of a 5% repair to an unseen lesion", fontsize=10)
+        ax.legend(frameon=False, fontsize=6.2, ncol=2)
     ax = axes[2]
     style(ax)
     nets = list(dict.fromkeys(r["net"] for r in dd))
