@@ -28,6 +28,33 @@ Reference: two independently trained f0s disagree on 2.6% of test images (CKA 0.
 | emir_v2_0.1pct | targeted_magnitude | 60.5 [58.0, 63.1] | 109 | 39.2 [36.7, 41.8] |
 | random_subset_ft_0.1pct | targeted_magnitude | 35.5 [32.4, 38.5] | 102 | 64.4 [61.3, 67.5] |
 
+## C – transfer of a repair to an unseen lesion (10 seeds)
+
+Δ_A = intervention found for lesion A, added unchanged to lesion B's surviving weights.
+
+| A → B | lesion-mask Jaccard | method | B unrepaired | B + Δ_A | B repaired directly |
+|---|---|---|---|---|---|
+| random@0.3 → random@0.3 | 0.18 | emir_v2 | 88.4 [84.7, 92.2] | 86.1 [79.9, 92.3] | 96.3 [96.1, 96.4] |
+| random@0.3 → random@0.3 | 0.18 | global_ft_0.1pct | 88.4 [84.7, 92.2] | 71.7 [64.3, 79.0] | 94.2 [93.7, 94.6] |
+| random@0.3 → random@0.3 | 0.18 | global_ft_5pct | 88.4 [84.7, 92.2] | 84.8 [79.4, 90.3] | 95.9 [95.7, 96.0] |
+| random@0.3 → random@0.3 | 0.18 | emir_v2_0.1pct | 88.4 [84.7, 92.2] | 86.1 [81.2, 91.0] | 95.2 [94.8, 95.6] |
+| random@0.3 → random@0.5 | 0.23 | emir_v2 | 61.5 [56.9, 66.2] | 63.6 [58.4, 68.7] | 94.2 [93.9, 94.5] |
+| random@0.3 → random@0.5 | 0.23 | global_ft_0.1pct | 61.5 [56.9, 66.2] | 42.7 [34.0, 51.4] | 87.6 [86.9, 88.3] |
+| random@0.3 → random@0.5 | 0.23 | global_ft_5pct | 61.5 [56.9, 66.2] | 62.5 [56.4, 68.5] | 94.0 [93.7, 94.4] |
+| random@0.3 → random@0.5 | 0.23 | emir_v2_0.1pct | 61.5 [56.9, 66.2] | 60.4 [56.4, 64.4] | 87.3 [85.7, 88.9] |
+| targeted_magnitude@0.1 → targeted_saliency@0.1 | 0.31 | emir_v2 | 16.3 [12.9, 19.8] | 26.8 [21.3, 32.4] | 83.5 [81.1, 85.9] |
+| targeted_magnitude@0.1 → targeted_saliency@0.1 | 0.31 | global_ft_0.1pct | 16.3 [12.9, 19.8] | 16.4 [13.0, 19.9] | 62.1 [57.8, 66.5] |
+| targeted_magnitude@0.1 → targeted_saliency@0.1 | 0.31 | global_ft_5pct | 16.3 [12.9, 19.8] | 24.9 [19.0, 30.9] | 90.1 [89.7, 90.5] |
+| targeted_magnitude@0.1 → targeted_saliency@0.1 | 0.31 | emir_v2_0.1pct | 16.3 [12.9, 19.8] | 14.9 [9.9, 19.8] | 51.9 [45.0, 58.8] |
+| targeted_saliency@0.1 → targeted_magnitude@0.1 | 0.31 | emir_v2 | 16.1 [12.6, 19.7] | 26.5 [20.3, 32.7] | 85.2 [84.3, 86.1] |
+| targeted_saliency@0.1 → targeted_magnitude@0.1 | 0.31 | global_ft_0.1pct | 16.1 [12.6, 19.7] | 17.6 [13.3, 21.9] | 71.0 [68.4, 73.6] |
+| targeted_saliency@0.1 → targeted_magnitude@0.1 | 0.31 | global_ft_5pct | 16.1 [12.6, 19.7] | 26.1 [19.3, 32.9] | 89.7 [89.2, 90.1] |
+| targeted_saliency@0.1 → targeted_magnitude@0.1 | 0.31 | emir_v2_0.1pct | 16.1 [12.6, 19.7] | 21.5 [18.0, 25.0] | 60.4 [56.7, 64.1] |
+| neuron@0.3 → neuron@0.3 | 0.17 | emir_v2 | 90.7 [88.2, 93.1] | 90.0 [87.3, 92.7] | 96.2 [95.9, 96.4] |
+| neuron@0.3 → neuron@0.3 | 0.17 | global_ft_0.1pct | 90.7 [88.2, 93.1] | 83.2 [78.9, 87.4] | 94.8 [94.6, 95.1] |
+| neuron@0.3 → neuron@0.3 | 0.17 | global_ft_5pct | 90.7 [88.2, 93.1] | 89.8 [86.6, 93.0] | 96.3 [96.1, 96.6] |
+| neuron@0.3 → neuron@0.3 | 0.17 | emir_v2_0.1pct | 90.7 [88.2, 93.1] | 89.6 [86.0, 93.2] | 95.0 [94.4, 95.5] |
+
 ## D – a second random 10% lesion after repair (10 seeds × 5 second lesions)
 
 | first lesion | network | accuracy before (%) | after (%) | drop (points) |
