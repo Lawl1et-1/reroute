@@ -19,11 +19,12 @@ SOURCES = {
     "emir_v1": (Path("results/emir/matched"), "emir@3k"),
     "emir_v2": (Path("results/emir_v2/matched"), "emir_v2@3k"),
     "emir_v2_lean": (Path("results/emir_v2/lean_matched"), "emir_v2_lean@3k"),
-    "global_ft": (Path("results/emir_v2/matched"), "global_ft@3k"),
+    "global_ft": (Path("results/emir_v2/ft3k_retuned"), "global_ft@3k"),           # val-chosen lr 3e-4 (budgets 1-10%)
+    "global_ft_0.1": (Path("results/emir_v2/matched"), "global_ft@3k"),            # val-chosen lr 1e-2 at the 0.1% budget
     "random_search": (Path("results/emir_v2/matched"), "random_search@3k"),
 }
 COLUMNS = [("emir_v1", "0.05"), ("emir_v2", "0.05"), ("emir_v2_lean", "0.05"), ("global_ft", "0.05"), ("random_search", "0.05"),
-           ("emir_v2", "0.001"), ("emir_v2_lean", "0.001"), ("global_ft", "0.001")]
+           ("emir_v2", "0.001"), ("emir_v2_lean", "0.001"), ("global_ft_0.1", "0.001")]
 LESIONS = ["random", "neuron", "targeted_magnitude", "targeted_saliency"]
 
 
@@ -67,7 +68,8 @@ def main() -> None:
                 txt = f"{c['acc_mean'] * 100:.1f} [{c['acc_lo'] * 100:.1f}, {c['acc_hi'] * 100:.1f}]"
                 out.append(f"**{txt}**" if c["acc_mean"] == best else txt)
             md.append(f"| {les} | {sev} | {dam * 100:.1f} | " + " | ".join(out) + " |")
-    md.append("\nBold = highest mean in the row (not a significance test). EMIR v1 at a 5% budget uses ~100 parameters in practice.")
+    md.append("\nBold = highest mean in the row (not a significance test). EMIR v1 at a 5% budget uses ~100 parameters in practice. "
+              "global FT uses its validation-chosen learning rate (3e-4 at 1-10% budgets, 1e-2 at 0.1%).")
     text = "\n".join(md) + "\n"
     Path("results/emir_v2/headline.md").write_text(text, encoding="utf-8")
     print(text)

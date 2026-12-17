@@ -107,9 +107,10 @@ reviewed and reverted. Newest at the bottom.
   interior). 300-pass (3e-3), 0.1%-budget (1e-2), Fashion-MNIST and wide-MLP
   (3e-4) choices were checked and are correct. Global FT at 3k passes is re-run
   with 3e-4 on the same 30 seeds / damaged networks (`ft3k_retuned`), as well
-  as at 30k passes and for the repair-set-size study; the README reports the
-  better of the two learning rates per cell for global FT, so the baseline is
-  never weakened by this mistake.
+  as at 30k passes and for the repair-set-size study. The README uses the
+  validation-chosen lr (3e-4) for global FT at 3k passes (no choice on test
+  data); results that used 3e-3 (ablations, Experiment A, B–D) are labelled as
+  such and kept.
 - **Early-stopped fine-tuning** (hold-out part of the repair set) was tuned on
   validation (best: lr 3e-3, 10% hold-out, 92.8%) but does not beat plain
   fine-tuning at lr 3e-4 (93.2%), so it is not used as a main baseline.
