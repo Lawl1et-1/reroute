@@ -303,12 +303,17 @@ def fig13() -> None:
     data = {}
     for name, d in sets:
         if d is None:
-            rows = [r for r in runs(V2 / "matched") if int(r["seed"]) < 10]
+            rows = [r for r in runs(V2 / "matched") if int(r["seed"]) < 10 and not (r["arm"] == "global_ft@3k" and r["budget"] != "0.001")]
+            rows += [r for r in runs(V2 / "ft3k_retuned") if int(r["seed"]) < 10]  # validation-chosen lr
             rows += [dict(r, arm="emir_v1@3k") for r in runs(Path("results/emir/matched")) if int(r["seed"]) < 10 and r["arm"] == "emir@3k"]
             ren = {"emir_v1@3k": "emir_v1", "emir_v2@3k": "emir_v2", "global_ft@3k": "global_ft", "random_search@3k": "random_search"}
             rows = [dict(r, arm=ren[r["arm"]]) for r in rows if r["arm"] in ren]
         else:
             rows = runs(d)
+            tuned = runs(Path(str(d) + "_ft_tuned"))  # global FT re-tuned on this setting's validation data
+            if tuned:
+                rows = [r for r in rows if not (r["arm"] == "global_ft" and r["budget"] == "0.05")]
+                rows += [dict(r, arm="global_ft") for r in tuned]
         if rows and any(r["arm"] == "emir_v2" for r in rows):
             data[name] = summ(rows)
     if len(data) < 2:
@@ -339,7 +344,7 @@ def fig13() -> None:
         ax.set_title(name, fontsize=10)
     np.atleast_1d(axes)[0].set_ylabel("test accuracy (3k passes)", fontsize=9)
     legend_below(fig, np.atleast_1d(axes)[0], ncol=4)
-    fig.suptitle("Generalisation (10 seeds each; hyper-parameters transferred from MNIST unchanged)", fontsize=10)
+    fig.suptitle("Generalisation (10 seeds each; EMIR hyper-parameters from MNIST; global FT 5% with its validation-chosen lr per setting)", fontsize=10)
     fig.tight_layout(rect=(0, 0.13, 1, 0.94))
     fig.savefig(FIG / "fig13_generalization.png", dpi=150)
     plt.close(fig)

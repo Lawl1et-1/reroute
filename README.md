@@ -65,9 +65,9 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
    (hypothesis).
 
 Corrected along the way: an apparent EMIR advantage on diffuse damage at 1–10%
-budgets came from a fine-tuning learning rate that was too large (my error,
-see DECISIONS.md); with the validation-chosen rate it disappears at every
-repair-set size.
+budgets came from a fine-tuning learning rate that was too large (a mistake
+in reading the tuning results, see DECISIONS.md); with the validation-chosen
+rate it disappears at every repair-set size.
 
 ## Results
 
@@ -184,11 +184,14 @@ lesions (identical masks); it was corrected – see DECISIONS.md.
 
 Fashion-MNIST ([summary](results/emir_v2/gen_fashion/summary.md)) and a
 784-256-128-64-10 MLP on MNIST ([summary](results/emir_v2/gen_wide/summary.md)),
-10 seeds each, hyper-parameters transferred from MNIST. Because the MNIST
-learning rate over-fits on Fashion-MNIST, global FT was re-tuned there on
-validation data (lr 3e-4): 85.6 / 85.7 / 82.0 / 83.1% on the four lesions vs
-EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 / 79.1%
-([summary](results/emir_v2/gen_fashion_ft_tuned/summary.md)).
+10 seeds each, EMIR hyper-parameters transferred from MNIST. Global FT's
+generalisation runs first used lr 3e-3; re-tuned on each setting's own
+validation data its optimum is 3e-4 (the same as on MNIST at 3k passes), and
+the figure and numbers below use that. Fashion-MNIST: global FT 85.6 / 85.7 /
+82.0 / 83.1% on the four lesions vs EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 /
+79.1% ([summary](results/emir_v2/gen_fashion_ft_tuned/summary.md)). Wide MLP:
+global FT 97.2 / 97.3 / 91.1 / 92.6% vs EMIR v2 97.1 / 96.8 / 81.7 / 78.0%
+([summary](results/emir_v2/gen_wide_ft_tuned/summary.md)).
 
 ### 8. Compute scaling
 
