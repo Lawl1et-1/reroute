@@ -142,3 +142,9 @@ def test_baselines_reject_unknown_hparams() -> None:
     for name in ("global_ft", "local_ft", "random_subset_ft", "retrain", "random_search"):
         with pytest.raises(KeyError):
             build_repair(name, sigma0=1.0)
+
+
+def test_global_ft_early_stopping_contract(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    row = run_repair(build_repair("global_ft", lr=1e-2, holdout_frac=0.2, eval_every=2), damaged, data.train, 0.05, 30, seed=0, ref=ref)
+    assert row["compute_used"] <= 30 + 1e-9
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)

@@ -38,8 +38,15 @@ def masked_finetune(
     seed: int = 0,
     masks: Masks | None = None,
     kd_weight: float = 0.0,
+    holdout_frac: float = 0.0,
+    eval_every: int = 10,
 ) -> tuple[Params, dict[str, Any]]:
     """Adam fine-tuning of ``start`` restricted to ``update_mask``.
+
+    ``holdout_frac > 0`` enables early stopping: that fraction of the repair set
+    is held out, training uses the rest, and the parameters with the lowest
+    hold-out loss (checked every ``eval_every`` steps, each check charged) are
+    returned. Only repair data is used.
 
     ``masks`` overrides the lesion mask (regrowth: selected lesioned connections
     are switched on). ``kd_weight > 0`` adds ``kd_weight * KL(f0 || f)`` on the
@@ -57,24 +64,36 @@ def masked_finetune(
         raise PermissionError("kd_weight > 0 needs the teacher outputs (behaviour-informed run)")
     params = {k: v.detach().clone().requires_grad_(True) for k, v in start.items()}
     opt = torch.optim.Adam(params.values(), lr=lr)
-    n = len(ctx.data)
+    n_all = len(ctx.data)
+    train_x, train_y, teacher = ctx.data.x, ctx.data.y, ctx.teacher_logits
+    hold = None
+    if holdout_frac > 0:
+        perm_h = torch.randperm(n_all, generator=make_generator(seed + 31337)).to(ctx.device)
+        n_hold = max(1, int(round(holdout_frac * n_all)))
+        hold, tr = perm_h[:n_hold], perm_h[n_hold:]
+        train_x, train_y = ctx.data.x[tr], ctx.data.y[tr]
+        teacher = None if teacher is None else teacher[tr]
+    n = int(train_y.shape[0])
     bs = n if batch_size is None else min(batch_size, n)
-    cost = PASSES_PER_STEP * bs / n
-    n_steps = int(ctx.meter.remaining // cost)
+    cost = PASSES_PER_STEP * bs / n_all
+    eval_cost = 0.0 if hold is None else hold.numel() / n_all
+    per_step = cost + (eval_cost / eval_every if hold is not None else 0.0)
+    n_steps = int(ctx.meter.remaining // per_step)
+    best_params, best_hold, best_step = None, float("inf"), 0
     gen = make_generator(seed)
     losses: list[float] = []
     perm, pos = None, n
     for _ in range(n_steps):
         if bs == n:
-            x, y = ctx.data.x, ctx.data.y
-            t = ctx.teacher_logits
+            x, y = train_x, train_y
+            t = teacher
         else:
             if pos + bs > n:
                 perm, pos = torch.randperm(n, generator=gen).to(ctx.device), 0
             idx = perm[pos : pos + bs]
             pos += bs
-            x, y = ctx.data.x[idx], ctx.data.y[idx]
-            t = None if ctx.teacher_logits is None else ctx.teacher_logits[idx]
+            x, y = train_x[idx], train_y[idx]
+            t = None if teacher is None else teacher[idx]
         ctx.meter.charge(cost)
         logits = forward(params, x, masks)
         loss = F.cross_entropy(logits, y)
@@ -86,9 +105,17 @@ def masked_finetune(
             p.grad.mul_(update_mask[k])
         opt.step()
         losses.append(loss.item())
+        if hold is not None and (len(losses) % eval_every == 0 or len(losses) == n_steps) and ctx.meter.remaining >= eval_cost:
+            ctx.meter.charge(eval_cost)
+            with torch.no_grad():
+                hl = F.cross_entropy(forward(params, ctx.data.x[hold], masks), ctx.data.y[hold]).item()
+            if hl < best_hold:
+                best_hold, best_step = hl, len(losses)
+                best_params = {k: v.detach().clone() for k, v in params.items()}
+    final = params if best_params is None else best_params
     with torch.no_grad():
-        out = {k: torch.where(update_mask[k], params[k].detach(), start[k]) for k in params}
-    return out, {"steps": n_steps, "loss_first": losses[0] if losses else None, "loss_last": losses[-1] if losses else None}
+        out = {k: torch.where(update_mask[k], final[k].detach(), start[k]) for k in params}
+    return out, {"steps": n_steps, "loss_first": losses[0] if losses else None, "loss_last": losses[-1] if losses else None, "best_step": best_step}
 
 
 class _FineTuneBase(RepairMethod):
@@ -126,7 +153,7 @@ class GlobalFineTune(_FineTuneBase):
         ``regrow``     select the top-k by |dL/dθ| among surviving *and* lesioned
                        connections (lesioned ones start at 0 = regrowth)."""
 
-    allowed_hparams = frozenset({"lr", "batch_size", "kd_weight", "regrow"})
+    allowed_hparams = frozenset({"lr", "batch_size", "kd_weight", "regrow", "holdout_frac", "eval_every"})
     edits_topology = True  # only when regrow=True
 
     def select(self, ctx: RepairContext) -> tuple[Masks, dict[str, Any]]:
@@ -149,6 +176,7 @@ class GlobalFineTune(_FineTuneBase):
         params, ft_info = masked_finetune(
             ctx, ctx.damaged.params, update_mask, lr=float(self.hparams.get("lr", 1e-3)), batch_size=self.hparams.get("batch_size"),
             seed=ctx.seed, masks=masks, kd_weight=float(self.hparams.get("kd_weight", 0.0)),
+            holdout_frac=float(self.hparams.get("holdout_frac", 0.0)), eval_every=int(self.hparams.get("eval_every", 10)),
         )
         info.update(ft_info)
         info["n_selected"] = mask_count(update_mask)
