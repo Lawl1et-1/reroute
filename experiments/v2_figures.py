@@ -304,7 +304,7 @@ def fig13() -> None:
             rows = [dict(r, arm=ren[r["arm"]]) for r in rows if r["arm"] in ren]
         else:
             rows = runs(d)
-        if rows:
+        if rows and any(r["arm"] == "emir_v2" for r in rows):
             data[name] = summ(rows)
     if len(data) < 2:
         return

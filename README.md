@@ -2,160 +2,199 @@
 
 > *Can we recover an intelligence without rebuilding the brain that originally acquired it?*
 
-Reroute studies whether a damaged, pretrained network can regain its function
-through **few, new modifications** – finding new functional pathways among the
-surviving connections – rather than by restoring the original weights. The
-evolutionary repair algorithm **EMIR** (Evolutionary Minimal-Intervention
-Repair: black-box, no backpropagation, NSGA-II multi-objective selection) will be
-added in a later stage. This repository is the experimental environment and the
-classical baselines EMIR will be compared against. **EMIR is not implemented yet.**
+Reroute damages a trained network (removes connections or neurons) and asks
+how well, and how, it can be repaired **with few modifications and without
+access to the original weights**. It compares gradient fine-tuning baselines
+with **EMIR** (Evolutionary Minimal-Intervention Repair), a black-box,
+forward-only, multi-objective (NSGA-II) repair method, under identical repair
+data, compute accounting and contract checks.
 
-## Results so far (baselines only, 30 seeds)
+**Status: research prototype.** All numbers below are measured on the MNIST
+test set (plus Fashion-MNIST and a second architecture), as mean [95% CI] over
+seeds; nothing was tuned on test data. Novelty has **not** been checked
+([related work, unverified](docs/related_work.md)). Overnight log:
+[RESULTS_OVERNIGHT.md](RESULTS_OVERNIGHT.md); decision trail:
+[DECISIONS.md](DECISIONS.md).
 
-All numbers are test accuracy, mean over 30 seeds; 95% CIs are in
-[`results/sweep/summary.md`](results/sweep/summary.md) /
-[`summary.csv`](results/sweep/summary.csv). CI half-widths are ≤ ±0.4 points
-for global FT and retrain on random/neuron lesions, ≤ ±3 points for the other
-methods there, and up to ±4.5 points on targeted lesions. The
-reference network f0 reaches **97.55%** [97.49, 97.61] (val 97.41%).
+## Key findings
+
+Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
+
+1. **Diffuse damage is cheap to repair; targeted damage is not.** After 30% of
+   connections are removed at random, changing ~1% of the parameters recovers
+   most of the lost accuracy. Removing the 10% largest weights sends the network
+   to chance level, and recovery then needs thousands of well-chosen changes.
+2. **EMIR v1 (pure genetic algorithm) loses to gradient fine-tuning everywhere**,
+   including at equal sparsity, and barely moves targeted damage (12–30% vs
+   44–67% for 109-parameter fine-tuning).
+3. **EMIR v2 (forward-only guided) closes most of the gap.** It estimates
+   sensitivities from forward passes only (bias finite differences ≈ node
+   perturbation) and uses them to guide the search. <!--HEADLINE_SHORT-->
+4. **The evolutionary operators are not what makes v2 work.** Removing
+   crossover, self-adaptation or *all* GA variation changes nothing measurable;
+   removing the guided refresh costs up to 46 points. v2 is best described as
+   forward-only gradient descent with multi-objective elitist selection.
+5. **Restoration vs reorganisation (Experiment A).** With W0 available, putting
+   back the largest lost weights is the best repair at moderate budgets
+   (97.1–97.5% at a 5% budget vs 85–90% without W0 on targeted damage). At a
+   tiny budget (0.1%) **reorganising surviving weights beats restoring lost
+   ones** (95.4% vs 89.9% on random damage; 61.8% vs 21.2% on targeted).
+   Repairs without W0 do not move back towards W0, yet keep representations
+   closer to f0 (CKA 0.93–0.95) than an independently trained network is (0.90).
+6. **Many different repairs, one function (Experiment B).** Six EMIR v2 runs on
+   the same damaged network share only about half of their modified parameters
+   (Jaccard 0.47) but agree on 98.6% of test predictions (CKA ≈ 0.99).
+7. **Repairs are lesion-specific (Experiment C)** – applying a repair to a
+   different lesion of the same network does not help – and **repaired networks
+   are fragile (Experiment D)**: a second 10% lesion costs f0 1.2 points, a 5%
+   repair 4–9 points and a 0.1% repair 7–27 points.
+8. **Generalisation.** On Fashion-MNIST and on a wider/deeper MLP the picture
+   is the same: EMIR v2 matches or beats tuned fine-tuning on diffuse damage
+   and stays behind on targeted damage; the gap widens with network size,
+   consistent with the cost of forward-only sensitivity estimates growing with
+   the number of units (hypothesis).
+
+Hypotheses (not tested here): EMIR v2's edge on diffuse damage may come from
+implicit regularisation (elitist selection on a small repair set) rather than
+from the search itself; distillation from f0's outputs gives fine-tuning a
+similar boost.
+
+## Results
+
+### 1. Baselines and damage (30 seeds, untuned fine-tuning lr)
 
 ![Recovery vs severity](results/figures/fig1_recovery_vs_severity.png)
 
+The first sweep ([`results/sweep/summary.md`](results/sweep/summary.md))
+compares global/local fine-tuning, fine-tuning of random parameters, random
+search and retraining from scratch at budgets of 1–30% of the parameters and
+300 passes of compute. Its fine-tuning learning rate (1e-3) was later found to
+be under-tuned (validation optimum 3e-3); all EMIR comparisons below use
+tuned baselines.
+
 ![Cost vs accuracy](results/figures/fig2_cost_vs_accuracy.png)
 
-| lesion | sev. | damaged | global FT 1% | global FT 10% | global FT all | local FT 10% | random-k FT 10% | random search 10% | retrain |
-|---|---|---|---|---|---|---|---|---|---|
-| random | 10% | 96.4 | 97.4 | 97.4 | 97.2 | 97.3 | 97.4 | 96.7 | 88.7 |
-| random | 30% | 86.5 | **96.2** | 96.5 | 96.1 | 96.2 | 96.4 | 89.6 | 88.3 |
-| random | 50% | 61.2 | 92.9 | 94.5 | 94.1 | 93.4 | 93.6 | 67.3 | 88.1 |
-| neuron (h1) | 10% | 96.3 | 97.3 | 97.4 | 97.3 | 97.4 | 97.4 | 96.5 | 88.6 |
-| neuron (h1) | 30% | 90.5 | 96.1 | 96.6 | 96.7 | 96.5 | 96.5 | 92.1 | 88.5 |
-| neuron (h1) | 50% | 81.7 | 93.9 | 95.4 | 95.6 | 95.0 | 95.2 | 84.6 | 88.2 |
-| targeted \|w\| | 10% | 17.3 | 80.2 | 89.5 | 89.7 | 89.8 | 78.6 | 19.6 | 88.3 |
-| targeted \|w\| | 30% | 10.0 | 55.5 | 84.9 | 87.7 | 77.6 | 47.0 | 10.3 | 87.8 |
-| targeted \|w\| | 50% | 9.9 | 42.0 | 76.0 | 85.1 | 63.9 | 36.1 | 10.0 | 87.5 |
-| targeted saliency | 10% | 15.7 | 67.6 | 85.7 | 89.5 | 86.2 | 50.0 | 17.3 | 88.0 |
-| targeted saliency | 30% | 9.4 | 37.0 | 59.2 | 75.5 | 54.4 | 27.1 | 10.0 | 86.0 |
-| targeted saliency | 50% | 10.1 | 24.9 | 38.3 | 51.6 | 35.6 | 17.7 | 10.5 | **82.8** |
+### 2. EMIR v1 vs v2 vs tuned baselines (matched compute)
 
-Budgets are fractions of all 109,386 parameters (1% ≈ 1,094 parameters).
-Retrain always modifies every surviving parameter (≈ 67k–77k).
+<!--HEADLINE_TABLE-->
 
-**Reference level for "distance to f0".** Two *independently trained* f0s
-(15 disjoint seed pairs) disagree on **2.6%** of test images, have
-KL = 0.088 and linear CKA = 0.92 (hidden 1) / 0.90 (hidden 2), with weight
-cosine ≈ 0.01 ([`f0_reference.json`](results/sweep/f0_reference.json)).
-Distances below should be read against these numbers, not against 0.
+![EMIR v2 vs severity](results/figures/fig7_v2_vs_severity.png)
 
-### What the baselines show (and do not show)
+![EMIR v2 cost](results/figures/fig8_v2_cost.png)
 
-1. **Diffuse damage is cheap to repair.** After removing 30% of connections at
-   random (86.5%), tuning the 1% of parameters with the largest gradient
-   recovers 86% of the lost accuracy (96.2%). Beyond ~5–10% of parameters
-   nothing improves, and tuning everything is slightly *worse* (96.1% vs 96.5%;
-   1,000 repair images → mild overfitting). Same picture for neuron lesions.
-2. **The repaired networks are new solutions that behave like f0, and in
-   these settings they stay closer to f0 than an independently trained
-   network does.** With random-30% damage and a 1% repair, the repaired network
-   disagrees with f0 on 3.0% of inputs (the independent-f0 level is 2.6%), and
-   its representations stay close (CKA 0.985 / 0.948, above the 0.92 / 0.90
-   independent level). The surviving weights moved by 5.7% of their norm.
-3. **Targeted damage is a different regime.** Removing the top 10% of weights
-   by |w| or by saliency drops the network to chance (~10–17%). Here
-   recovery depends strongly on the budget and on *which* parameters are
-   chosen: at 1–10% of parameters, gradient-selected parameters (global FT)
-   beat randomly chosen ones by 11–54 points. At 50% saliency damage every
-   fine-tuning variant fails (≤ 52%) while **retraining from scratch reaches
-   82.8%**: starting from the damaged weights is then a *handicap*, not a help.
-4. **Local repair is competitive but rarely better.** Restricting changes to
-   the units that lost inputs matches global FT on random and neuron lesions,
-   is worse on |w|-targeted lesions at equal L0, and roughly equal on
-   saliency-targeted ones. For neuron lesions the local
-   region is exhausted at 3.8–6.8% of parameters (only hidden-2 units are
-   damaged), which caps its cost.
-5. **Gradient-free random search is weak.** With the same compute (300 forward
-   passes) and random parameter subsets, it recovers a few points after
-   diffuse damage (e.g. 86.5 → 89.6%) and **nothing** after targeted damage. In
-   7% of runs (151 / 2,160) no perturbation beat the damaged network, so it
-   was returned unchanged. This is the bar a black-box method such as EMIR
-   must clear, and it shows how much *where to intervene* matters.
-6. **Retraining from scratch on 1,000 images with the same compute** gives
-   a flat ~88% regardless of the lesion, below every fine-tuning method on
-   mild/diffuse damage and above all of them on severe targeted damage. It
-   is far from f0 in behaviour (11–14% disagreement) and representation
-   (CKA 0.78–0.81 / 0.68–0.72).
+EMIR v1 alone (30 seeds, earlier study): [`results/emir/summary.md`](results/emir/summary.md).
 
-Caveats: one architecture, one dataset, one repair-set size and one compute
-budget. Hyper-parameters (lr, σ) were not tuned for any method. The local
-region rule and the random-search σ are one reasonable choice each, not an
-exhaustive comparison. Recovery fractions are noisy where damage is small
-(small denominator). These are baselines, not evidence about EMIR.
+### 3. Ablations (10 seeds, budget 5%, 3k passes)
 
-![Representation similarity](results/figures/fig3_representation.png)
+![Ablations](results/figures/fig12_ablations.png)
 
-### First milestone (seed 0, [`results/milestone/`](results/milestone/milestone.json))
+| component removed / added | random 30% | neuron 30% | targeted \|w\| 10% | targeted sal. 10% |
+|---|---|---|---|---|
+| **full EMIR v2** | 96.4 | 96.3 | 85.1 | 82.1 |
+| no guidance (= v1) | 93.4 | 94.5 | 28.1 | 26.4 |
+| no sensitivity refresh | 94.6 | 94.9 | 39.7 | 39.3 |
+| full-batch (not mini-batch) finite differences | 96.0 | 96.1 | 76.2 | 68.4 |
+| no momentum | 96.3 | 95.9 | 81.4 | 77.4 |
+| no guided initial seeding | 96.4 | 96.2 | 84.7 | 80.8 |
+| no crossover | 96.3 | 96.2 | 85.0 | 82.9 |
+| no self-adaptation | 96.3 | 96.2 | 85.4 | 82.2 |
+| **no GA variation at all** | 96.4 | 96.2 | 85.3 | 82.6 |
+| + ES refinement | 96.3 | 96.2 | 84.8 | 80.6 |
+| + regrowth of lesioned connections | 96.5 | 96.3 | 86.6 | 89.2 |
+| + behaviour objective (sees f0's outputs) | 96.4 | 96.2 | 85.0 | 83.3 |
+| global FT (tuned) | 95.8 | 96.4 | 89.7 | 90.1 |
+| global FT + distillation (sees f0's outputs) | 96.5 | 96.7 | 90.5 | 91.0 |
+| global FT + regrowth | 96.1 | 96.4 | 90.6 | 92.3 |
 
-f0 test 97.69% → 30% random lesion 89.33% → global FT on 1% of parameters
-96.34%, 5% 96.48%, 10% 96.49%, 20% 96.53%, 30% 96.46%, all surviving 96.15%.
+Full table with CIs: [`results/emir_v2/ablations/summary.md`](results/emir_v2/ablations/summary.md).
+At a 0.1% budget, removing all GA variation also changes nothing (95.4 vs
+95.4; 60.0 vs 61.8), and a tuned separable CMA-ES on the same forward-only
+support is on par at 0.1% but clearly worse at 5% (92.6 vs 96.4 on random
+damage) – [`results/emir_v2/selection/summary.md`](results/emir_v2/selection/summary.md).
+Selecting the cheapest repair within 1–20% of the best repair loss
+(a minimal-intervention rule) did **not** reduce the number of modified
+parameters noticeably: v2's population concentrates at the budget limit.
 
-## Setup
+### 4. Experiment A – does repair require recovering W0?
 
-| | |
-|---|---|
-| Task | MNIST; official 60k train split → 50k train / 10k validation (fixed `split_seed`), official 10k test set used only for evaluation |
-| Reference network f0 | MLP 784-128-64-10, ReLU, Adam (lr 1e-3, batch 128, 10 epochs); 109,386 parameters |
-| Seeds | 30 (0–29). Each seed trains its own f0 and draws its own lesions, repair set and repair randomness, so CIs include f0-to-f0 variability |
-| Statistics | mean and Student-t 95% CI over seeds |
+![Restoration vs reorganisation](results/figures/fig11_restoration.png)
 
-### Lesions (masks; f0 is never modified)
+`restore_w0` regrows the k largest lost weights with their original values
+(it needs W0 and no compute); EMIR v2 in *restoration mode* additionally gets a
+distance-to-W0 objective and W0-seeded candidates; *reorganisation* methods
+never see W0. Table: [`results/emir_v2/exp_a2/summary.md`](results/emir_v2/exp_a2/summary.md).
 
-A network is `(params, masks)` and computes `f(x; W ⊙ M)`. A lesion returns a new
-mask. Removed connections are **permanently dead**: every repair keeps the
-lesion mask fixed, so recovery must come from the surviving parameters.
+### 5. Experiments B, C, D
 
-| type | what is removed | severities |
-|---|---|---|
-| `random` | fraction of all 109,184 weight connections, uniformly (biases kept) | 10, 30, 50% |
-| `neuron` ("localized") | fraction of the 128 units of hidden layer 1, each with its incoming weights, bias and outgoing weights. In an MLP unit indices carry no spatial meaning, so "localized" = confined to one layer | 10, 30, 50% |
-| `targeted_magnitude` | the fraction of weights with largest \|w\| (global ranking) | 10, 30, 50% |
-| `targeted_saliency` | the fraction of weights with largest \|w · ∂L/∂w\| (first-order Taylor importance on 2,000 validation images) | 10, 30, 50% |
+![B C D](results/figures/fig14_bcd.png)
 
-### Repairs (shared protocol)
+Tables: [`results/emir_v2/bcd/summary.md`](results/emir_v2/bcd/summary.md).
+Note: a first version of C reused deterministic targeted lesions as "unseen"
+lesions (identical masks); it was corrected – see DECISIONS.md.
 
-Every method starts from the **same frozen damaged network**, gets the **same
-repair set** (1,000 training images, fixed per seed) and the **same compute
-budget**: 300 *passes* (one forward pass over the repair set = 1, a
-forward+backward = 3; roughly 100 full-batch Adam steps). Methods do **not**
-see f0 – a damaged system has no access to its original weights (on surviving
-connections the damaged weights already equal W0).
+### 6. Pareto fronts and repair paths
 
-The **repair budget** k = 1, 5, 10, 20, 30% of all 109,386 parameters, or
-unconstrained ("all"). Modified parameters are counted as the L0 norm of the
-change of effective weights relative to the damaged network.
+![Pareto fronts](results/figures/fig9_pareto_fronts.png)
 
-| method | which parameters change | how |
-|---|---|---|
-| `global_ft` | the k surviving parameters with largest \|∂L/∂θ\| on the repair set, anywhere (all surviving ones if unconstrained) | Adam, update-masked gradients |
-| `local_ft` | incoming weights + bias of the units that lost the largest fraction of their inputs, filled unit by unit up to k. If the damaged units hold fewer than k parameters, the region is exhausted and fewer are modified (e.g. neuron lesions: only the 64 units of hidden layer 2 lose inputs → 3.8–6.8% of parameters depending on severity) | Adam |
-| `random_subset_ft` | k surviving parameters chosen uniformly at random (control: *which* vs *how*) | Adam |
-| `random_search` | k surviving parameters chosen at random | gradient-free: 300 Gaussian perturbations (σ = 0.5 × layer weight std), keep the one with the lowest repair-set loss; the unmodified network is a candidate, so L0 can be 0 |
-| `retrain` | every surviving parameter, re-initialised (lesion topology kept) | Adam, lr 3e-3; ignores k by definition, plotted at its true L0 |
+![Repair path](results/figures/fig10_repair_path.png)
 
-Hyper-parameters are fixed in `configs/default.yaml` and were **not tuned**
-(no selection on test data; no validation sweep either).
+### 7. Generalisation
 
-### Metrics (every run)
+![Generalisation](results/figures/fig13_generalization.png)
 
-* `acc` – test accuracy; `recovery` = (acc − acc_damaged) / (acc_f0 − acc_damaged)
-* behaviour distance to f0 on the test set: `kl_to_f0` = mean KL(f0 ‖ f), `disagree_f0` = top-1 disagreement
-* `n_modified` / `frac_modified` – L0 of the change
-* weight distance to W0: `w0_l2_alive` (on surviving parameters – equals the distance moved by the repair, because damaged = W0 there), `w0_l2_full` (adds the constant lesion term ‖W0[removed]‖), `w0_rel_alive`, `w0_cosine`
-* `cka_h1`, `cka_h2` – linear CKA between hidden representations and f0's (restoration vs reorganisation in representation space)
-* bookkeeping: seed, config hash, compute used, wall time, steps, region exhaustion, …
+Fashion-MNIST ([summary](results/emir_v2/gen_fashion/summary.md)) and a
+784-256-128-64-10 MLP on MNIST ([summary](results/emir_v2/gen_wide/summary.md)),
+10 seeds each, hyper-parameters transferred from MNIST. Because the MNIST
+learning rate over-fits on Fashion-MNIST, global FT was re-tuned there on
+validation data (lr 3e-4): 85.6 / 85.7 / 82.0 / 83.1% on the four lesions vs
+EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 / 79.1%
+([summary](results/emir_v2/gen_fashion_ft_tuned/summary.md)).
 
-The runner enforces the protocol on every run: damaged network bit-identical
-afterwards (SHA-256), no change outside the update mask or to dead connections,
-L0 ≤ k, compute ≤ budget.
+### 8. Compute scaling
+
+<!--SCALING-->
+
+![Scaling](results/figures/fig6_emir_scaling.png)
+
+## Method
+
+* **Reference network f0**: MLP 784-128-64-10, ReLU, Adam (lr 1e-3, batch
+  128, 10 epochs), 109,386 parameters; MNIST train 50k / validation 10k /
+  test 10k. Each evaluation seed trains its own f0, so CIs include f0
+  variability. Two independently trained f0s disagree on 2.6% of test images
+  (CKA 0.92 / 0.90): the reference level for "distance to f0".
+* **Lesions** are masks (f0 is never modified): random weights, whole neurons
+  of hidden layer 1, or the largest weights by |w| or by saliency |w·∂L/∂w|.
+* **Repair protocol**: every method starts from the same frozen damaged
+  network, gets the same 1,000 repair images and a compute budget counted in
+  repair-set forward passes (forward+backward = 3); budgets k cap the number
+  of modified parameters (L0 of the change of effective weights). Methods do
+  not see f0 unless a run explicitly provides f0's outputs (behaviour
+  objective / distillation) or W0 (restoration mode); the method's view of the
+  damaged network has lesioned values zeroed.
+* **Contract checks on every run**: damaged network bit-identical afterwards,
+  no change outside the declared update mask, L0 ≤ k, compute ≤ budget,
+  topology changes only from methods that declare them.
+* **EMIR**: design, objectives, operators, guidance and compute accounting in
+  [docs/emir.md](docs/emir.md).
+* **Hyper-parameters** of every method (EMIR and baselines) were tuned on the
+  validation split of separate tuning seeds (100–102); see
+  `results/emir_tune/` and `results/baseline_tune/`.
+
+## Limitations
+
+* Small MLPs on MNIST-like data only; one repair-set size (1,000 images); one
+  main compute budget (3k passes) plus a scaling study.
+* EMIR v2's guidance is a forward-only *gradient estimate*; it is not a
+  gradient-free method in the strict sense, and its cost grows with the number
+  of units.
+* The genetic operators of EMIR contribute nothing measurable in v2; the
+  "evolutionary" part reduces to elitist multi-objective selection.
+* Neuron regrowth is supported but practically never happens (dead units give
+  no sensitivity signal); adding new neurons is not implemented.
+* Hyper-parameters were transferred, not re-tuned, for the generalisation
+  settings (except global FT on Fashion-MNIST).
+* Related work and novelty are unverified.
 
 ## Reproduce
 
@@ -163,66 +202,46 @@ L0 ≤ k, compute ≤ budget.
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt && pip install -e .
+pytest                                                   # ~200 tests, CPU, ~20 s
 
-pytest                                              # 122 tests, CPU, ~10 s
-python experiments/train_baseline.py                # task 1: f0 for seed 0 (MNIST downloads to data/)
-python experiments/milestone.py                     # first milestone
-python experiments/run_sweep.py                     # full sweep, 30 seeds (~75 min on a GTX 1660 Ti; resumable)
-python experiments/f0_reference.py                  # f0 accuracy table + independent-f0 reference levels
-python experiments/summarize.py                     # mean ± 95% CI tables
-python experiments/make_plots.py                    # figures
+# baselines and first sweep
+python experiments/milestone.py
+python experiments/run_sweep.py && python experiments/f0_reference.py
+python experiments/summarize.py && python experiments/make_plots.py
+
+# tuning (validation, tuning seeds 100-102)
+python experiments/tune.py --config configs/emir.yaml --grid "{guidance: [fd], refresh_every: [1, 2], fd_batch: [null, 100, 250], guided_beta: [0.0, 0.5]}"
+python experiments/tune.py tune.method=global_ft --grid "{lr: [0.0003, 0.001, 0.003, 0.01, 0.03]}"
+
+# EMIR studies
+python experiments/run_arms.py --config configs/emir_sweep.yaml --study matched      # EMIR v1
+python experiments/run_arms.py --config configs/emir_v2.yaml --study v2_matched      # headline
+for s in ablations exp_a2 selection v2_scaling; do python experiments/run_arms.py --config configs/emir_v2.yaml --study $s; done
+python experiments/exp_bcd.py --config configs/emir_v2.yaml && python experiments/exp_c_transfer.py
+python experiments/run_arms.py --config configs/gen_fashion.yaml --study generalization
+python experiments/run_arms.py --config configs/gen_wide.yaml --study generalization
+
+# reports and figures
+python experiments/arms_report.py results/emir_v2/v2_matched   # any study directory
+python experiments/bcd_report.py && python experiments/emir_report.py && python experiments/v2_figures.py
 ```
 
-Any config value can be overridden from the command line, e.g.
-`python experiments/run_sweep.py sweep.seeds=[0,5] repair.compute_budget=600`.
-Everything is seeded; the resolved config, its hash and the software/GPU
-versions are saved with the results (`results/sweep/config.yaml`,
-`environment.json`). Runs are bit-reproducible on the same hardware/software
-(checked by unit tests on CPU); across GPUs/driver versions small float
-differences are possible.
+Every study is resumable per seed and writes its resolved config (with hash)
+next to its results. Runs are bit-reproducible on the same hardware/software.
 
 ## Layout
 
 ```
-configs/            default.yaml (all values), milestone.yaml, sweep.yaml
+configs/      default / sweep / emir / emir_sweep / emir_v2 / experiments / gen_* (YAML, with inheritance)
 src/reroute/
-  models/           functional masked MLP (NetState), f0 training
-  lesions/          random / neuron / targeted (magnitude, saliency) masks
-  repair/           RepairMethod interface, registry, runner, baselines
-  metrics/          accuracy, KL, disagreement, L0, weight distances, CKA, CIs
-  utils/            config (YAML + inheritance), seeding, MNIST
-  pipeline.py       get-or-train f0 with saved artifacts
-experiments/        scripts listed above
-results/            baseline/, milestone/, sweep/ (per-seed CSVs, summaries), figures/
-tests/              mask correctness, lesion fractions, budgets, reproducibility, metrics
-checkpoints/        (git-ignored) f0 weights, test predictions, activations
+  models/     functional masked MLP (NetState), f0 training
+  lesions/    random / neuron / targeted (magnitude, saliency) masks
+  repair/     interface + runner (contract checks), gradient baselines, random search,
+              EMIR (emir.py), NSGA-II, forward-only sensitivity, sep-CMA-ES, restore_w0
+  metrics/    accuracy, KL, disagreement, L0, weight distances, CKA, CIs
+  utils/      configs, seeding, MNIST / Fashion-MNIST
+experiments/  sweep, arms studies, tuning, experiments A–D, reports, figures
+results/      CSV / JSON / Markdown summaries and figures (checkpoints are git-ignored)
+docs/         EMIR design notes, related work (unverified)
+tests/        masks, lesions, budgets, compute, immutability, W0 hiding, NSGA-II, sensitivity, EMIR
 ```
-
-## Adding EMIR
-
-EMIR plugs in as one more repair method; no other code changes:
-
-```python
-# src/reroute/repair/emir.py  (then import it in repair/__init__.py)
-from reroute.repair.base import RepairContext, RepairMethod, RepairResult, register_repair
-
-@register_repair("emir")
-class EMIR(RepairMethod):
-    uses_gradients = False
-
-    def repair(self, ctx: RepairContext) -> RepairResult:
-        # ctx.damaged   frozen damaged network (params + lesion mask)
-        # ctx.alive     mask of modifiable (surviving) parameters
-        # ctx.budget_k  max number of modified parameters (None = unconstrained)
-        # ctx.loss(p) / ctx.loss_many([p, ...]) / ctx.accuracy(p)
-        #               forward-only oracle on the repair set, 1 pass per candidate,
-        #               charged against ctx.compute_budget automatically
-        ...
-        return RepairResult(params=best, update_mask=genome_mask, info={...})
-```
-
-then add `emir` to `sweep.methods` (and its hyper-parameters under
-`repair.methods.emir`). The runner checks EMIR against the same contract and logs
-the same metrics, so it lands in the same tables and figures. NSGA-II objectives
-can be any of the logged quantities (repair loss, L0, distance to the damaged
-network, …); pymoo / DEAP will be added to the requirements at that stage.
