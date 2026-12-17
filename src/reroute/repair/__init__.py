@@ -18,6 +18,7 @@ from reroute.repair import gradient as _gradient  # noqa: F401  (registers metho
 from reroute.repair import random_search as _random_search  # noqa: F401
 from reroute.repair import emir as _emir  # noqa: F401
 from reroute.repair import cmaes as _cmaes  # noqa: F401
+from reroute.repair import restore as _restore  # noqa: F401
 from reroute.repair.runner import run_repair
 
 __all__ = [

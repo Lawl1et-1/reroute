@@ -68,6 +68,20 @@ studies:
       - {name: global_ft_regrow, method: global_ft, hparams: {lr: 3.0e-3, regrow: true}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/exp_a
 
+  # Experiment A, second round: proper restoration references.
+  exp_a2:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: neuron, severities: [0.3]}
+      - {type: targeted_magnitude, severities: [0.1]}
+    arms:
+      - {name: reorg, method: emir, hparams: *v2, budgets: [0.001, 0.05], compute: 3000}
+      - {name: restoration_seeded, method: emir, hparams: {<<: *v2, regrow: true, objectives: [loss, cost, dist_w0], r_restore: 4.0}, budgets: [0.001, 0.05], compute: 3000, give_w0: true}
+      - {name: restore_w0, method: restore_w0, hparams: {}, budgets: [0.001, 0.01, 0.05, 0.10, 0.30], compute: 1, give_w0: true}
+      - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/exp_a2
+
   # Generalisation (run with configs/gen_fashion.yaml / configs/gen_wide.yaml).
   generalization:
     seeds: [0, 10]
@@ -91,6 +105,7 @@ studies:
       - {name: global_ft_0.1pct, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.001], compute: 3000}
       - {name: global_ft_1pct, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.01], compute: 3000}
       - {name: v2_0.1pct, method: emir, hparams: *v2, budgets: [0.001], compute: 3000}
+      - {name: v2_no_ga_0.1pct, method: emir, hparams: {<<: *v2, p_crossover: 0.0, r_perturb: 0.0, r_move: 0.0, r_add: 0.0, r_del: 0.0}, budgets: [0.001], compute: 3000}
       - {name: sep_cmaes, method: cmaes, hparams: {sigma0: 0.3, popsize: 16, fd_batch: 250}, budgets: [0.001, 0.05], compute: 3000}
       - {name: global_ft_5pct, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/selection

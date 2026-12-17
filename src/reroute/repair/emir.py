@@ -52,7 +52,9 @@ ES refinement (``es_every > 0``)
 
 Restoration operator (restoration mode + regrow)
     ``r_restore`` expected genes per child that regrow a lesioned connection
-    with its original value W0 (the only operator that reads W0).
+    with its original value W0, and the initial population is also seeded with
+    candidates restoring the top-m lost weights (largest |W0|) to W0. These are
+    the only places that read W0.
 
 Output
     By default the lowest-repair-loss member of the final population. With
@@ -359,6 +361,18 @@ class EMIR(RepairMethod):
             s_idx, s_delta, s_act = self._to_genomes(seeds, K)
             n_s = s_idx.shape[0]
             idx[1 : 1 + n_s], delta[1 : 1 + n_s], active[1 : 1 + n_s] = s_idx, s_delta, s_act
+        if hp["r_restore"] and regrow and w0_flat is not None:
+            # restoration mode: also seed candidates that put back the top-m lost weights (largest |W0|) at their W0 value
+            dead_pos = torch.nonzero(space.is_dead & (w0_space != 0)).reshape(-1)
+            if dead_pos.numel():
+                order = dead_pos[torch.argsort(w0_space[dead_pos].abs(), descending=True)]
+                sizes = sorted({max(1, int(round(fr * K))) for fr in hp["seed_fracs"]})
+                rest = torch.zeros(len(sizes), space.n, device=dev)
+                for i, m in enumerate(sizes):
+                    rest[i, order[:m]] = w0_space[order[:m]]
+                r_idx, r_delta, r_act = self._to_genomes(rest, K)
+                slot = P - len(sizes)
+                idx[slot:], delta[slot:], active[slot:] = r_idx, r_delta, r_act
         if ctx.meter.remaining < P * frac + final_cost:
             raise ValueError(f"compute budget {ctx.compute_budget} too small for one EMIR population of {P}")
         f, l0 = evaluate(idx, delta, active)

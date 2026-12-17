@@ -188,3 +188,15 @@ def test_cmaes_baseline_contract_and_gradient_free(damaged: NetState, data: MNIS
         res = build_repair("cmaes", popsize=8, fd_batch=100).repair(ctx)
     probe = RepairContext(damaged, data.train, None, compute_budget=2, seed=0)
     assert probe.loss(res.params) <= probe.loss(damaged.params) + 1e-6
+
+
+def test_restore_w0_baseline(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    with pytest.raises(PermissionError):
+        run_repair(build_repair("restore_w0"), damaged, data.train, 0.05, 1, seed=0, ref=ref)
+    row, res = run_repair(build_repair("restore_w0"), damaged, data.train, 0.05, 1, seed=0, ref=ref, give_w0=True, return_result=True)
+    k = budget_to_k(0.05, damaged.n_params)
+    assert row["n_modified"] <= k and row["compute_used"] == 0
+    # restored entries equal the original weights
+    for key in res.params:
+        m = res.update_mask[key]
+        assert torch.equal(res.params[key][m], ref.f0.params[key][m])
