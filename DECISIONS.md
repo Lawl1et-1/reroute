@@ -92,3 +92,12 @@ reviewed and reverted. Newest at the bottom.
 - **Run logs** moved to a git-ignored `logs/` folder: the temporary folder
   holding the first queue logs was cleaned during the night. No results were
   lost (every study writes per-seed CSVs into `results/` and resumes per seed).
+- **EMIR v2-lean.** The ablations showed that GA offspring contribute nothing,
+  so the 64 offspring evaluated per generation were mostly wasted compute.
+  Population 8 with 16 guided injections and FD mini-batches of 100 lets v2
+  spend that compute on more guided refreshes. Validation (tuning seeds):
+  91.7% vs 90.2% for v2 (pop 64) in the same tuning round; tuned global FT 92.9%.
+  It is evaluated in its own 30-seed matched study (`v2_lean_matched`), next to
+  (not replacing) the pre-registered v2 headline study.
+- **Original scaling study (EMIR v1, 10 seeds, 30k passes) finished** as
+  instructed (not interrupted).

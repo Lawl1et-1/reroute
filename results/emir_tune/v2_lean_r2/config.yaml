@@ -1,0 +1,120 @@
+seed: 0
+device: auto
+deterministic: true
+paths:
+  data: data
+  checkpoints: checkpoints
+  results: results
+data:
+  n_val: 10000
+  split_seed: 1234
+model:
+  sizes:
+  - 784
+  - 128
+  - 64
+  - 10
+  activation: relu
+train:
+  epochs: 10
+  batch_size: 128
+  lr: 0.001
+lesion:
+  saliency_samples: 2000
+  neuron_layers: fc1
+repair:
+  n_samples: 1000
+  compute_budget: 300
+  methods:
+    global_ft:
+      lr: 0.001
+    local_ft:
+      lr: 0.001
+    random_subset_ft:
+      lr: 0.001
+    retrain:
+      lr: 0.003
+    random_search:
+      sigma: 0.5
+    emir:
+      pop_size: 64
+      sigma0: 4.0
+      p_damaged: 0.5
+      r_add: 16.0
+      eval_batch: null
+      es_every: 0
+sweep:
+  seeds:
+  - 0
+  - 30
+  lesions:
+  - type: random
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: neuron
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: targeted_magnitude
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: targeted_saliency
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  budgets:
+  - 0.01
+  - 0.05
+  - 0.1
+  - 0.2
+  - 0.3
+  - all
+  methods:
+  - global_ft
+  - local_ft
+  - random_subset_ft
+  - random_search
+  budget_free_methods:
+  - retrain
+  out: results/sweep
+tune:
+  seeds:
+  - 100
+  - 101
+  - 102
+  lesions:
+  - type: random
+    severity: 0.3
+  - type: neuron
+    severity: 0.3
+  - type: targeted_magnitude
+    severity: 0.1
+  - type: targeted_saliency
+    severity: 0.1
+  budget: 0.05
+  compute_budget: 3000
+  grid:
+    guidance:
+    - fd
+    sigma0:
+    - 4.0
+    refresh_every:
+    - 1
+    guided_beta:
+    - 0.5
+    pop_size:
+    - 4
+    - 8
+    n_inject:
+    - 8
+    - 16
+    fd_batch:
+    - 100
+    - 250
+  out: results/emir_tune/v2_lean_r2
