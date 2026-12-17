@@ -198,10 +198,12 @@ EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 / 79.1%
 compute.** Tuned global FT is at its plateau after 300–3k passes; v2 needs
 30k passes to match it (10 seeds, budget 5%,
 [summary](results/emir_v2/scaling/summary.md)). At 30k passes, v2 vs global FT: random 30% / 50%:
-96.4 / 94.9 vs 95.4 / 93.5; neuron 30% / 50%: 96.6 / 95.2 vs 96.0 / 94.7;
-targeted |w| 10%: 89.8 vs 89.2; targeted saliency 10%: 90.9 vs 89.7. Only the
-most severe targeted lesions remain behind (|w| 30%: 86.4 vs 87.1; saliency
-30%: 73.8 vs 79.0). Global FT stops improving after ~3k passes (it starts to
+96.4 / 94.9 vs 95.6 / 93.8; neuron 30% / 50%: 96.6 / 95.2 vs 96.2 / 94.9;
+targeted |w| 10%: 89.8 vs 89.4; targeted saliency 10%: 90.9 vs 89.9 (global FT
+with its validation-chosen lr 3e-4,
+[summary](results/emir_v2/ft30k_retuned/summary.md)). Only the most severe
+targeted lesions remain behind (|w| 30%: 86.4 vs 87.1; saliency 30%: 73.8 vs
+79.2). Global FT stops improving after ~3k passes (it starts to
 over-fit the 1,000 repair images), while the forward-only method keeps
 converging – consistent with v2's gap at 3k passes being a compute-cost gap
 (a forward-only sensitivity estimate costs ~2·#units passes vs 3 for backprop).

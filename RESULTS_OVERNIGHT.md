@@ -83,9 +83,9 @@ global FT 0.1%: 7.2 vs 16.2 on random damage).
 **Compute scaling (EMIR v2, 10 seeds, 30k passes)**: v2 reaches tuned global
 FT's accuracy but needs 10–100× more compute (FT is at its plateau after
 300–3k passes). At 30k passes: 96.4 / 94.9 (random 30/50%), 96.6 / 95.2 (neuron 30/50%), 89.8
-(targeted |w| 10%), 90.9 (saliency 10%) vs 95.4 / 93.5, 96.0 / 94.7, 89.2,
-89.7 – except on the most severe targeted lesions (86.4 vs 87.1; 73.8 vs
-79.0). Global FT saturates after ~3k passes; the forward-only method keeps
+(targeted |w| 10%), 90.9 (saliency 10%) vs 95.6 / 93.8, 96.2 / 94.9, 89.4,
+89.9 for global FT (lr 3e-4) – except on the most severe targeted lesions
+(86.4 vs 87.1; 73.8 vs 79.2). Global FT saturates after ~3k passes; the forward-only method keeps
 improving.
 
 **Tiny budgets (11–109 parameters)**: GA variation still changes nothing;
