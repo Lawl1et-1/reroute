@@ -30,14 +30,19 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
 3. **EMIR v2 (forward-only guided) closes most of the gap, but does not beat
    tuned fine-tuning.** It estimates sensitivities from forward passes only
    (bias finite differences ≈ node perturbation) and uses them to guide the
-   search. With a properly tuned fine-tuning baseline, at matched compute (3k passes)
-   and budgets of 1–10% of the parameters, **EMIR v2 ties global fine-tuning on
-   diffuse damage** (random 30%: 96.5 vs 96.3; neuron 30%: 96.2 vs 96.5) **and
-   loses on targeted damage** (targeted |w| 10%: 87.2 vs 90.2; |w| 50%: 69.0 vs
-   87.1). Its only advantage is at a 0.1% budget (109 parameters) on diffuse
-   damage (random 30%: 95.5 vs 94.4; random 10%: 97.2 vs 96.5), where it is
-   still behind on targeted damage. It reaches fine-tuning's accuracy on most
-   lesions only with 10–100× more compute.
+   search. At matched compute (3k passes) and budgets of 1–10%, **EMIR v2 ties
+   global fine-tuning on diffuse damage** (random 30%: 96.5 vs 96.3; neuron
+   30%: 96.2 vs 96.5) **and loses on targeted damage** (targeted |w| 10%: 87.2
+   vs 90.2; |w| 50%: 69.0 vs 87.1). At a 0.1% budget it first looked ahead on
+   diffuse damage (random 30%: 95.5 vs 94.4), but once fine-tuning is tuned on
+   validation for that lesion family too, the paired differences are within
+   ±0.4 points (4 of 6 conditions are ties; see section 2b). It reaches
+   fine-tuning's accuracy on most lesions only with 10–100× more compute.
+3b. **Among black-box (forward-only) methods, EMIR v2 is the strongest.** With
+   the same oracle, compute and budget it beats tuned random search, separable
+   CMA-ES and a tuned SPSA/MeZO-style zeroth-order optimiser on almost every
+   lesion (5% budget, targeted |w| 50%: 69.0 vs 13.8 for SPSA; random 50%:
+   94.4 vs 93.1); at 0.1% it is close to SPSA.
 4. **The evolutionary operators are not what makes v2 work.** Removing
    crossover, self-adaptation or *all* GA variation changes nothing measurable;
    removing the guided refresh costs up to 46 points. v2 is best described as
@@ -57,17 +62,21 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
    are fragile (Experiment D)**: a second 10% lesion costs f0 1.2 points, a 5%
    repair 4–9 points and a 0.1% repair 7–27 points.
 8. **Generalisation.** On Fashion-MNIST, EMIR v2 (hyper-parameters from
-   MNIST) is ahead of fine-tuning re-tuned on Fashion-MNIST on diffuse damage
-   (86.2 vs 85.6; 87.2 vs 85.7) and behind on targeted damage (77.5 vs 82.0;
+   MNIST) first looked ahead of fine-tuning on diffuse damage (86.2 vs 85.6;
+   87.2 vs 85.7), a lead that vanishes when fine-tuning is tuned for diffuse
+   lesions (86.3 / 87.2), and is behind on targeted damage (77.5 vs 82.0;
    79.1 vs 83.1). On a wider/deeper MLP it ties on diffuse damage and is far
    behind on targeted damage (81.7 vs 91.1; 78.0 vs 92.6) – consistent with the
    cost of forward-only sensitivity estimates growing with the number of units
    (hypothesis).
 
-Corrected along the way: an apparent EMIR advantage on diffuse damage at 1–10%
-budgets came from a fine-tuning learning rate that was too large (a mistake
-in reading the tuning results, see DECISIONS.md); with the validation-chosen
-rate it disappears at every repair-set size.
+Corrected along the way: (1) an apparent EMIR advantage on diffuse damage at
+1–10% budgets came from a fine-tuning learning rate that was too large (a
+mistake in reading the tuning results, see DECISIONS.md); with the
+validation-chosen rate it disappears at every repair-set size. (2) The two
+remaining advantages (0.1% budget on MNIST, 5% on Fashion-MNIST, both on
+diffuse damage) disappear when the baseline is tuned on validation for that
+lesion family, as EMIR is.
 
 ## Results
 
@@ -89,27 +98,40 @@ tuned baselines.
 30 seeds, all 12 lesion conditions, 3k passes, identical damaged networks and
 repair sets in every column ([`results/emir_v2/headline.md`](results/emir_v2/headline.md);
 per-study summaries in `results/emir_v2/*/summary.md`). EMIR v2-lean is the
-small-population variant tuned after the ablations (see DECISIONS.md).
+small-population variant tuned after the ablations (see DECISIONS.md); `spsa`
+is the tuned zeroth-order (SPSA / MeZO-style) control.
 
 Test accuracy (%), mean [95% CI] over 30 common seeds; 3k passes; same damaged networks and repair sets for every column. f0: 97.6%.
 
-| lesion | sev | damaged | emir_v1 (5.0%) | emir_v2 (5.0%) | emir_v2_lean (5.0%) | global_ft (5.0%) | random_search (5.0%) | emir_v2 (0.1%) | emir_v2_lean (0.1%) | global_ft_0.1 (0.1%) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| random | 0.1 | 96.4 | 97.0 [96.9, 97.1] | 97.4 [97.3, 97.4] | **97.4 [97.3, 97.4]** | 97.3 [97.3, 97.4] | 96.4 [96.3, 96.6] | 97.2 [97.1, 97.3] | 97.2 [97.1, 97.3] | 96.5 [96.4, 96.6] |
-| random | 0.3 | 86.5 | 93.0 [92.3, 93.6] | 96.4 [96.3, 96.4] | **96.5 [96.4, 96.5]** | 96.3 [96.3, 96.4] | 89.1 [88.1, 90.2] | 95.3 [95.2, 95.5] | 95.5 [95.3, 95.6] | 94.4 [94.2, 94.6] |
-| random | 0.5 | 61.2 | 77.8 [76.3, 79.3] | 94.1 [93.9, 94.2] | 94.4 [94.3, 94.5] | **94.5 [94.4, 94.6]** | 64.6 [62.6, 66.7] | 87.9 [87.2, 88.7] | 88.7 [87.9, 89.4] | 88.1 [87.5, 88.7] |
-| neuron | 0.1 | 96.3 | 96.9 [96.7, 97.1] | 97.3 [97.2, 97.4] | 97.2 [97.1, 97.4] | **97.3 [97.2, 97.4]** | 96.3 [95.9, 96.7] | 97.0 [96.9, 97.2] | 97.0 [96.9, 97.2] | 96.5 [96.4, 96.7] |
-| neuron | 0.3 | 90.5 | 94.4 [94.0, 94.8] | 96.2 [96.0, 96.3] | 96.2 [96.0, 96.3] | **96.5 [96.4, 96.6]** | 91.5 [90.7, 92.4] | 95.1 [94.9, 95.3] | 95.2 [95.0, 95.5] | 94.9 [94.7, 95.1] |
-| neuron | 0.5 | 81.7 | 90.0 [89.2, 90.7] | 94.6 [94.3, 94.8] | 94.9 [94.6, 95.1] | **95.3 [95.2, 95.5]** | 82.6 [80.9, 84.3] | 91.6 [91.0, 92.2] | 92.1 [91.6, 92.7] | 92.0 [91.6, 92.4] |
-| targeted_magnitude | 0.1 | 17.3 | 29.7 [27.7, 31.8] | 85.2 [84.8, 85.6] | 87.2 [86.9, 87.4] | **90.2 [90.1, 90.4]** | 23.7 [21.8, 25.6] | 60.7 [58.6, 62.8] | 64.4 [62.5, 66.2] | 71.6 [70.2, 72.9] |
-| targeted_magnitude | 0.3 | 10.0 | 12.2 [11.3, 13.0] | 74.6 [73.1, 76.0] | 81.9 [81.1, 82.6] | **87.3 [87.1, 87.5]** | 10.9 [10.1, 11.7] | 34.0 [31.7, 36.3] | 41.6 [38.9, 44.2] | 59.5 [57.6, 61.3] |
-| targeted_magnitude | 0.5 | 9.9 | 10.9 [10.4, 11.4] | 31.8 [27.9, 35.7] | 69.0 [64.8, 73.2] | **87.1 [86.8, 87.3]** | 10.0 [9.4, 10.6] | 13.4 [12.2, 14.7] | 26.1 [23.6, 28.5] | 50.6 [48.9, 52.3] |
-| targeted_saliency | 0.1 | 15.7 | 25.1 [23.4, 26.9] | 82.5 [80.8, 84.2] | 87.9 [87.3, 88.6] | **90.5 [90.2, 90.7]** | 19.8 [17.9, 21.7] | 52.0 [49.4, 54.6] | 55.0 [52.5, 57.6] | 61.2 [58.7, 63.7] |
-| targeted_saliency | 0.3 | 9.4 | 13.6 [12.2, 15.0] | 56.2 [51.8, 60.7] | 70.9 [67.2, 74.6] | **78.8 [75.0, 82.5]** | 11.7 [10.4, 13.0] | 34.0 [31.5, 36.4] | 38.8 [35.7, 41.8] | 50.5 [47.9, 53.1] |
-| targeted_saliency | 0.5 | 10.1 | 13.7 [12.4, 14.9] | 33.9 [30.7, 37.2] | 46.1 [42.0, 50.3] | **58.6 [54.7, 62.5]** | 11.4 [10.5, 12.3] | 22.5 [20.6, 24.3] | 27.3 [25.1, 29.5] | 36.7 [33.9, 39.6] |
+| lesion | sev | damaged | emir_v1 (5.0%) | emir_v2 (5.0%) | emir_v2_lean (5.0%) | global_ft (5.0%) | random_search (5.0%) | spsa (5.0%) | emir_v2 (0.1%) | emir_v2_lean (0.1%) | global_ft_0.1 (0.1%) | spsa (0.1%) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| random | 0.1 | 96.4 | 97.0 [96.9, 97.1] | 97.4 [97.3, 97.4] | **97.4 [97.3, 97.4]** | 97.3 [97.3, 97.4] | 96.4 [96.3, 96.6] | 96.9 [96.8, 97.0] | 97.2 [97.1, 97.3] | 97.2 [97.1, 97.3] | 96.5 [96.4, 96.6] | 96.8 [96.8, 96.9] |
+| random | 0.3 | 86.5 | 93.0 [92.3, 93.6] | 96.4 [96.3, 96.4] | **96.5 [96.4, 96.5]** | 96.3 [96.3, 96.4] | 89.1 [88.1, 90.2] | 95.8 [95.7, 95.8] | 95.3 [95.2, 95.5] | 95.5 [95.3, 95.6] | 94.4 [94.2, 94.6] | 95.0 [94.8, 95.1] |
+| random | 0.5 | 61.2 | 77.8 [76.3, 79.3] | 94.1 [93.9, 94.2] | 94.4 [94.3, 94.5] | **94.5 [94.4, 94.6]** | 64.6 [62.6, 66.7] | 93.1 [93.0, 93.3] | 87.9 [87.2, 88.7] | 88.7 [87.9, 89.4] | 88.1 [87.5, 88.7] | 87.4 [86.7, 88.1] |
+| neuron | 0.1 | 96.3 | 96.9 [96.7, 97.1] | 97.3 [97.2, 97.4] | 97.2 [97.1, 97.4] | **97.3 [97.2, 97.4]** | 96.3 [95.9, 96.7] | 96.9 [96.7, 97.0] | 97.0 [96.9, 97.2] | 97.0 [96.9, 97.2] | 96.5 [96.4, 96.7] | 96.8 [96.7, 97.0] |
+| neuron | 0.3 | 90.5 | 94.4 [94.0, 94.8] | 96.2 [96.0, 96.3] | 96.2 [96.0, 96.3] | **96.5 [96.4, 96.6]** | 91.5 [90.7, 92.4] | 95.7 [95.6, 95.9] | 95.1 [94.9, 95.3] | 95.2 [95.0, 95.5] | 94.9 [94.7, 95.1] | 95.0 [94.7, 95.2] |
+| neuron | 0.5 | 81.7 | 90.0 [89.2, 90.7] | 94.6 [94.3, 94.8] | 94.9 [94.6, 95.1] | **95.3 [95.2, 95.5]** | 82.6 [80.9, 84.3] | 93.9 [93.7, 94.2] | 91.6 [91.0, 92.2] | 92.1 [91.6, 92.7] | 92.0 [91.6, 92.4] | 91.8 [91.3, 92.4] |
+| targeted_magnitude | 0.1 | 17.3 | 29.7 [27.7, 31.8] | 85.2 [84.8, 85.6] | 87.2 [86.9, 87.4] | **90.2 [90.1, 90.4]** | 23.7 [21.8, 25.6] | 82.1 [81.7, 82.5] | 60.7 [58.6, 62.8] | 64.4 [62.5, 66.2] | 71.6 [70.2, 72.9] | 63.1 [61.4, 64.8] |
+| targeted_magnitude | 0.3 | 10.0 | 12.2 [11.3, 13.0] | 74.6 [73.1, 76.0] | 81.9 [81.1, 82.6] | **87.3 [87.1, 87.5]** | 10.9 [10.1, 11.7] | 49.3 [47.7, 50.9] | 34.0 [31.7, 36.3] | 41.6 [38.9, 44.2] | 59.5 [57.6, 61.3] | 37.4 [35.6, 39.1] |
+| targeted_magnitude | 0.5 | 9.9 | 10.9 [10.4, 11.4] | 31.8 [27.9, 35.7] | 69.0 [64.8, 73.2] | **87.1 [86.8, 87.3]** | 10.0 [9.4, 10.6] | 13.8 [11.8, 15.7] | 13.4 [12.2, 14.7] | 26.1 [23.6, 28.5] | 50.6 [48.9, 52.3] | 16.9 [14.4, 19.3] |
+| targeted_saliency | 0.1 | 15.7 | 25.1 [23.4, 26.9] | 82.5 [80.8, 84.2] | 87.9 [87.3, 88.6] | **90.5 [90.2, 90.7]** | 19.8 [17.9, 21.7] | 77.6 [76.2, 78.9] | 52.0 [49.4, 54.6] | 55.0 [52.5, 57.6] | 61.2 [58.7, 63.7] | 54.9 [51.9, 57.9] |
+| targeted_saliency | 0.3 | 9.4 | 13.6 [12.2, 15.0] | 56.2 [51.8, 60.7] | 70.9 [67.2, 74.6] | **78.8 [75.0, 82.5]** | 11.7 [10.4, 13.0] | 48.3 [45.4, 51.2] | 34.0 [31.5, 36.4] | 38.8 [35.7, 41.8] | 50.5 [47.9, 53.1] | 42.4 [39.8, 45.0] |
+| targeted_saliency | 0.5 | 10.1 | 13.7 [12.4, 14.9] | 33.9 [30.7, 37.2] | 46.1 [42.0, 50.3] | **58.6 [54.7, 62.5]** | 11.4 [10.5, 12.3] | 32.8 [30.7, 35.0] | 22.5 [20.6, 24.3] | 27.3 [25.1, 29.5] | 36.7 [33.9, 39.6] | 29.4 [27.2, 31.6] |
 
 Bold = highest mean in the row (not a significance test). EMIR v1 at a 5% budget uses ~100 parameters in practice. global FT uses its validation-chosen learning rate (3e-4 at 1-10% budgets, 1e-2 at 0.1%).
 
+
+### 2b. Re-checking EMIR's advantages with per-family tuned baselines
+
+Where EMIR v2 led, the baselines had been tuned on the average of all four
+tuning lesions. Re-tuned on validation for diffuse lesions only (and EMIR
+v2-lean likewise), the paired test differences (EMIR − global FT, 95% CI,
+same damaged networks) are: MNIST 0.1% budget, 30 seeds – random 10/30/50%:
++0.13 [+0.08, +0.19], +0.02 [−0.13, +0.17], +0.02 [−0.61, +0.65]; neuron
+10/30/50%: +0.01 [−0.04, +0.06], −0.08 [−0.19, +0.03], −0.36 [−0.59, −0.13].
+Fashion-MNIST 5% budget, 10 seeds – random 30%: −0.13 [−0.41, +0.14]; neuron
+30%: −0.08 [−0.17, +0.01]. No meaningful EMIR advantage remains
+([paired table](results/emir_v2/diffuse_retuned/paired.md)).
 
 ![EMIR v2 vs severity](results/figures/fig7_v2_vs_severity.png)
 
@@ -229,9 +251,8 @@ then keep the k largest changes; lr tuned on validation) – does not remove
 this edge: at 109 parameters on diffuse damage v2-lean 95.5 / 95.3 vs IHT
 93.2 / 94.1 vs global FT 94.7 / 94.9 (random / neuron 30%); on targeted damage
 both gradient methods lead ([summary](results/emir_v2/tiny_iht/summary.md)).
-On MNIST, this small advantage (+0.4–0.8 points) at 0.1% budgets on diffuse
-damage is the only setting where EMIR beat every tuned baseline at matched
-compute (on Fashion-MNIST, v2 was also ahead on diffuse damage at 5%).
+This small advantage (+0.4–0.8 points) disappears when fine-tuning is tuned
+on validation for diffuse lesions specifically (section 2b).
 
 **Repair-set size (250 / 1,000 / 4,000 images, 10 seeds, budget 5%, 3k
 passes).** On random 30% damage, EMIR v2-lean vs global FT with its

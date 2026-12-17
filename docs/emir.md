@@ -89,6 +89,10 @@ genetic algorithm that discovers repairs by itself.
   perturbations (σ tuned).
 * `cmaes` – separable CMA-ES on the top-k |ĝ| support, started from a line
   search along −ĝ (σ0 and population tuned).
+* `spsa` – SPSA / MeZO-style zeroth-order optimisation on the same top-k
+  |ĝ| support (Adam on the SPSA estimate, best probed point returned).
+* `iht_ft` – gradient baseline with continuous support re-selection
+  (iterative hard thresholding); not black-box.
 * `restore_w0` – restoration reference: regrow the k largest-|W0| lost
   weights with their original values (needs W0, no compute).
 

@@ -22,9 +22,10 @@ SOURCES = {
     "global_ft": (Path("results/emir_v2/ft3k_retuned"), "global_ft@3k"),           # val-chosen lr 3e-4 (budgets 1-10%)
     "global_ft_0.1": (Path("results/emir_v2/matched"), "global_ft@3k"),            # val-chosen lr 1e-2 at the 0.1% budget
     "random_search": (Path("results/emir_v2/matched"), "random_search@3k"),
+    "spsa": (Path("results/emir_v2/spsa_matched"), "spsa@3k"),
 }
-COLUMNS = [("emir_v1", "0.05"), ("emir_v2", "0.05"), ("emir_v2_lean", "0.05"), ("global_ft", "0.05"), ("random_search", "0.05"),
-           ("emir_v2", "0.001"), ("emir_v2_lean", "0.001"), ("global_ft_0.1", "0.001")]
+COLUMNS = [("emir_v1", "0.05"), ("emir_v2", "0.05"), ("emir_v2_lean", "0.05"), ("global_ft", "0.05"), ("random_search", "0.05"), ("spsa", "0.05"),
+           ("emir_v2", "0.001"), ("emir_v2_lean", "0.001"), ("global_ft_0.1", "0.001"), ("spsa", "0.001")]
 LESIONS = ["random", "neuron", "targeted_magnitude", "targeted_saliency"]
 
 
@@ -72,7 +73,7 @@ def main() -> None:
               "global FT uses its validation-chosen learning rate (3e-4 at 1-10% budgets, 1e-2 at 0.1%).")
     text = "\n".join(md) + "\n"
     Path("results/emir_v2/headline.md").write_text(text, encoding="utf-8")
-    print(text)
+    print(text.encode("ascii", "replace").decode())
 
 
 if __name__ == "__main__":

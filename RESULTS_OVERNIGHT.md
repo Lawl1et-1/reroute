@@ -101,6 +101,18 @@ matches v2-lean on random 30% damage at every size (95.4 vs 95.5 at 250
 images, 96.3 vs 96.5 at 1,000, 96.9 vs 96.8 at 4,000). The apparent v2 edge
 seen first came from FT's too-large lr. On targeted damage FT leads at every size.
 
+## Second round (after the overnight session)
+
+* **EMIR's remaining advantages were stress-tested and do not survive.** With
+  the baselines (and EMIR) re-tuned on validation for diffuse lesions only,
+  paired test differences (EMIR − global FT) at a 0.1% budget on MNIST are
+  within ±0.4 points (4 of 6 conditions are ties; +0.13 at random 10%, −0.36 at
+  neuron 50%), and on Fashion-MNIST at 5% −0.13 and −0.08 (ties).
+* **Zeroth-order control added (SPSA / MeZO-style, tuned on validation, 30
+  seeds).** EMIR v2-lean beats it on almost every lesion at 5% (targeted |w|
+  50%: 69.0 vs 13.8; random 50%: 94.4 vs 93.1) and is close at 0.1%. EMIR v2 is
+  the best black-box method tested (vs random search, CMA-ES, SPSA).
+
 ## What worked
 
 * Forward-only sensitivity guidance (v1 → v2: +55–57 points on targeted lesions).
@@ -131,6 +143,8 @@ seen first came from FT's too-large lr. On targeted damage FT leads at every siz
 
 ## Recommended next steps
 
+0. (Done in round 2) EMIR does not beat a properly tuned gradient baseline at
+   matched compute anywhere; it is the best *forward-only* method tested.
 1. Decide what EMIR is for. If the goal is *black-box* repair (no access to
    gradients, e.g. hardware or deployed models), compare against zeroth-order
    baselines only (SPSA/MeZO-style, CMA-ES) and drop backprop from the

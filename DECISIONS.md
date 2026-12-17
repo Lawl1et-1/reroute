@@ -132,3 +132,8 @@ reviewed and reverted. Newest at the bottom.
 - **Zeroth-order control (SPSA / MeZO-style)** added as the standard
   black-box baseline (same forward-only support as CMA-ES, Adam on the SPSA
   estimate; tuned on validation: 87.3% at 5%, 76.8% at 0.1%).
+- **Round 2 outcome**: with per-family tuned baselines EMIR's remaining
+  advantages vanish (paired CIs, `results/emir_v2/diffuse_retuned/paired.md`);
+  the README key findings were rewritten accordingly. SPSA (30 seeds) is
+  clearly weaker than EMIR v2-lean, so the defensible positive claim is
+  "best forward-only method tested", not "better than fine-tuning".
