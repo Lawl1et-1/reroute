@@ -64,6 +64,33 @@ studies:
       - {name: global_ft_kd, method: global_ft, hparams: {lr: 3.0e-3, kd_weight: 1.0}, budgets: [0.05], compute: 3000, teacher: true}
     out: results/emir_v2/repair_size_1000
 
+  # Correction: at 3k passes the validation-optimal global FT lr is 3e-4 (93.2%),
+  # not 3e-3 (92.9%) as first read. Same seeds / damaged networks / repair seeds.
+  ft3k_retuned:
+    seeds: [0, 30]
+    lesions: *lesions_all
+    arms:
+      - {name: global_ft@3k, method: global_ft, hparams: {lr: 3.0e-4}, budgets: [0.01, 0.05, 0.10], compute: 3000}
+    out: results/emir_v2/ft3k_retuned
+  ft30k_retuned:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3, 0.5]}
+      - {type: neuron, severities: [0.3, 0.5]}
+      - {type: targeted_magnitude, severities: [0.1, 0.3]}
+      - {type: targeted_saliency, severities: [0.1, 0.3]}
+    arms:
+      - {name: global_ft_lr3e-4@30k, method: global_ft, hparams: {lr: 3.0e-4}, budgets: [0.05], compute: 30000}
+    out: results/emir_v2/ft30k_retuned
+  repair_size_ft:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: targeted_magnitude, severities: [0.1]}
+    arms:
+      - {name: global_ft_lr3e-4, method: global_ft, hparams: {lr: 3.0e-4}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/repair_size_ft_1000
+
   # Component ablations (budget 5%, 3k passes, 10 seeds).
   ablations:
     seeds: [0, 10]

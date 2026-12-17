@@ -101,3 +101,15 @@ reviewed and reverted. Newest at the bottom.
   (not replacing) the pre-registered v2 headline study.
 - **Original scaling study (EMIR v1, 10 seeds, 30k passes) finished** as
   instructed (not interrupted).
+- **Correction (my mistake): global FT's learning rate at 3k passes.** I first
+  read only the tail of the tuning output and used lr 3e-3 (val 92.9%) as
+  "tuned"; the validation optimum is 3e-4 (93.2%; 1e-4 gives 90.9%, so it is
+  interior). 300-pass (3e-3), 0.1%-budget (1e-2), Fashion-MNIST and wide-MLP
+  (3e-4) choices were checked and are correct. Global FT at 3k passes is re-run
+  with 3e-4 on the same 30 seeds / damaged networks (`ft3k_retuned`), as well
+  as at 30k passes and for the repair-set-size study; the README reports the
+  better of the two learning rates per cell for global FT, so the baseline is
+  never weakened by this mistake.
+- **Early-stopped fine-tuning** (hold-out part of the repair set) was tuned on
+  validation (best: lr 3e-3, 10% hold-out, 92.8%) but does not beat plain
+  fine-tuning at lr 3e-4 (93.2%), so it is not used as a main baseline.
