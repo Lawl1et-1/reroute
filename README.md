@@ -54,10 +54,9 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
    consistent with the cost of forward-only sensitivity estimates growing with
    the number of units (hypothesis).
 
-Hypotheses (not tested here): EMIR v2's edge on diffuse damage may come from
-implicit regularisation (elitist selection on a small repair set) rather than
-from the search itself; distillation from f0's outputs gives fine-tuning a
-similar boost.
+Partly tested hypothesis: EMIR v2's edge on diffuse damage looks like implicit
+regularisation rather than better search – it vanishes as the repair set grows
+(250 → 4,000 images) and fine-tuning with distillation matches it at every size.
 
 ## Results
 
@@ -182,6 +181,19 @@ variation changes nothing here either. v2-lean is ahead of global FT on
 diffuse damage at every tiny budget (random 30%: 93.7 / 94.7 / 95.5 vs
 92.5 / 94.2 / 94.7 with 11 / 33 / 109 parameters) and behind on targeted
 damage at 109 parameters (65.6 vs 71.0; 53.0 vs 62.1).
+
+**Repair-set size (250 / 1,000 / 4,000 images, 10 seeds, budget 5%, 3k
+passes).** On random 30% damage EMIR v2-lean vs global FT vs global FT with
+distillation: 95.5 / 94.7 / 95.6 (250), 96.5 / 95.8 / 96.5 (1,000),
+96.8 / 96.7 / 97.0 (4,000). v2's edge over plain fine-tuning on diffuse damage
+shrinks to nothing as repair data grows, and a regulariser (distillation)
+gives fine-tuning the same accuracy at every size – consistent with the
+implicit-regularisation hypothesis. On targeted |w| 10% damage fine-tuning's
+lead grows with data (82.3 / 85.0, 87.2 / 89.7, 89.1 / 93.2). (Fine-tuning's
+lr was tuned at 1,000 images only.) Summaries:
+[250](results/emir_v2/repair_size_250/summary.md),
+[1000](results/emir_v2/repair_size_1000/summary.md),
+[4000](results/emir_v2/repair_size_4000/summary.md).
 
 ![Scaling](results/figures/fig6_emir_scaling.png)
 

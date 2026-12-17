@@ -81,6 +81,11 @@ improving.
 v2-lean ≥ global FT on diffuse damage, behind on targeted damage at 109
 parameters.
 
+**Repair-set size (10 seeds)**: on random 30% damage, v2-lean's edge over
+global FT shrinks from +0.8 (250 images) to +0.1 points (4,000), and FT with
+distillation matches v2 at every size → v2's edge on diffuse damage looks like
+implicit regularisation. On targeted damage FT's lead grows with data.
+
 ## What worked
 
 * Forward-only sensitivity guidance (v1 → v2: +55–57 points on targeted lesions).
@@ -117,9 +122,9 @@ parameters.
 2. Make the support search matter: the GA currently adds nothing because the
    guided candidates dominate. Try support-level mutations (swap blocks of the
    support guided by |ĝ| rank) and evaluate at 0.01–0.1% budgets.
-3. Test the "implicit regularisation" hypothesis for v2's edge on diffuse
-   damage (vary repair-set size; compare with early-stopped FT and FT with
-   distillation).
+3. The repair-set-size study points to implicit regularisation behind v2's
+   edge on diffuse damage; confirm with early-stopped / weight-decayed FT
+   tuned at each repair-set size.
 4. Reduce the cost of forward-only guidance on larger networks (layer-wise or
    unit-subsampled finite differences), then re-run the wide-MLP comparison.
 5. Verify the literature (docs/related_work.md is unverified) before any claim.
