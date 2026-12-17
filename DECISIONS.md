@@ -120,3 +120,15 @@ reviewed and reverted. Newest at the bottom.
   validation (lr 0.1 at a 0.1% budget, 77.3%; 3e-4 at 5%, 92.9%), it is not
   stronger than plain global FT on validation and does not remove EMIR's edge
   there on test (10 seeds).
+- **Second round (after the overnight session): stress-testing EMIR's remaining
+  advantages.** EMIR only led (a) on MNIST at a 0.1% budget on diffuse lesions
+  and (b) on Fashion-MNIST at 5% on diffuse lesions. The baselines had been
+  tuned on the average of all four tuning lesions; I re-tuned them on
+  validation for diffuse lesions only (random 30%, neuron 30%; tuning seeds
+  100–102): MNIST 0.1% global FT lr 1e-3 (95.40% vs EMIR v2-lean 95.42%),
+  IHT lr 3e-3, Fashion 5% global FT lr 3e-5 (87.75% vs EMIR v2 87.53%). EMIR
+  v2-lean also gets a diffuse-only validation tuning at 0.1% so both sides are
+  tuned per family. All test runs reuse the same seeds / damaged networks.
+- **Zeroth-order control (SPSA / MeZO-style)** added as the standard
+  black-box baseline (same forward-only support as CMA-ES, Adam on the SPSA
+  estimate; tuned on validation: 87.3% at 5%, 76.8% at 0.1%).
