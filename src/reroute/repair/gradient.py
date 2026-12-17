@@ -230,3 +230,54 @@ class RetrainFromScratch(RepairMethod):
         )
         info.update({"selection": "all_alive_reinit", "ignores_budget": ctx.budget_k is not None, "n_selected": mask_count(update_mask)})
         return RepairResult(params, update_mask, info)
+
+
+@register_repair("iht_ft")
+class IHTFineTune(RepairMethod):
+    """Sparse fine-tuning by iterative hard thresholding (IHT).
+
+    Each step: an Adam step on *all* surviving parameters, then a projection
+    that keeps only the k largest changes |θ − θ_damaged| and resets the others
+    to their damaged value (so L0 ≤ k at every step). Unlike ``global_ft``, the
+    support is re-selected continuously – the gradient-based counterpart of
+    EMIR v2's support refresh. Same compute accounting (3 passes per step).
+    """
+
+    uses_gradients = True
+    allowed_hparams = frozenset({"lr"})
+
+    def repair(self, ctx: RepairContext) -> RepairResult:
+        lr = float(self.hparams.get("lr", 3e-3))
+        alive = ctx.alive
+        start = ctx.damaged.params
+        if ctx.budget_k is None:
+            params, info = masked_finetune(ctx, start, all_alive(alive), lr=lr, seed=ctx.seed)
+            return RepairResult(params, all_alive(alive), info)
+        keys = list(start)
+        params = {k: v.detach().clone().requires_grad_(True) for k, v in start.items()}
+        opt = torch.optim.Adam(params.values(), lr=lr)
+        n_steps = int(ctx.meter.remaining // PASSES_PER_STEP)
+        k = ctx.budget_k
+        for _ in range(n_steps):
+            ctx.meter.charge(PASSES_PER_STEP)
+            loss = F.cross_entropy(forward(params, ctx.data.x, ctx.damaged.masks), ctx.data.y)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            for key, p in params.items():
+                p.grad.mul_(alive[key])
+            opt.step()
+            with torch.no_grad():  # projection onto {L0(θ − θ_d) ≤ k}
+                delta = torch.cat([((params[key] - start[key]) * alive[key]).reshape(-1) for key in keys])
+                keep = torch.zeros_like(delta, dtype=torch.bool)
+                keep[torch.topk(delta.abs(), min(k, delta.numel())).indices] = True
+                keep &= delta != 0
+                off = 0
+                for key in keys:
+                    n = params[key].numel()
+                    m = keep[off : off + n].reshape(params[key].shape)
+                    params[key].copy_(torch.where(m, params[key], start[key]))
+                    off += n
+        with torch.no_grad():
+            out = {key: params[key].detach().clone() for key in keys}
+            update = {key: (out[key] != start[key]) & alive[key] for key in keys}
+        return RepairResult(out, update, {"steps": n_steps, "n_selected": int(sum(m.sum().item() for m in update.values())), "loss_last": loss.item() if n_steps else None})

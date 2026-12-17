@@ -148,3 +148,10 @@ def test_global_ft_early_stopping_contract(damaged: NetState, data: MNISTData, r
     row = run_repair(build_repair("global_ft", lr=1e-2, holdout_frac=0.2, eval_every=2), damaged, data.train, 0.05, 30, seed=0, ref=ref)
     assert row["compute_used"] <= 30 + 1e-9
     assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params)
+
+
+def test_iht_ft_respects_budget_every_run(damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    for b in (0.01, 0.05):
+        row = run_repair(build_repair("iht_ft", lr=1e-2), damaged, data.train, b, 30, seed=0, ref=ref)
+        assert row["n_modified"] <= budget_to_k(b, damaged.n_params)
+        assert row["compute_used"] <= 30 + 1e-9
