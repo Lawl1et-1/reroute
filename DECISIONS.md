@@ -79,3 +79,13 @@ reviewed and reverted. Newest at the bottom.
 - **Minimal-intervention selection** (`select: min_cost_within`): among the
   final population, the cheapest repair whose repair-set loss is within a
   tolerance of the best. Evaluated in its own study, not tuned on test.
+- **Experiment C design flaw found and corrected.** In `exp_bcd.py` the "unseen"
+  lesion B was drawn with a different lesion seed; targeted lesions are
+  deterministic, so for them B was identical to A (transferred = direct). Those
+  targeted cells of `results/emir_v2/bcd` C-tables are invalid and are not
+  reported. `exp_c_transfer.py` re-runs C with explicit, genuinely different
+  (A → B) pairs (new random mask, higher severity, magnitude ↔ saliency,
+  other dead units) and logs the overlap of the two lesion masks.
+- **Statistics for pairwise quantities (Experiment B)** are averaged within
+  each seed first, then the CI is taken over seeds (pairs within a seed are not
+  independent).

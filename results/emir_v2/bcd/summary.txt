@@ -1,0 +1,45 @@
+seeds 10
+== B pair
+  ('emir_v2', 'random') {'jaccard': '0.466+-0.010', 'disagree_pair': '0.014+-0.000', 'cka_h1_pair': '0.999+-0.000', 'cka_h2_pair': '0.994+-0.001'}
+  ('emir_v2_0.1pct', 'random') {'jaccard': '0.438+-0.024', 'disagree_pair': '0.020+-0.001', 'cka_h1_pair': '1.000+-0.000', 'cka_h2_pair': '0.997+-0.000'}
+  ('random_subset_ft_0.1pct', 'random') {'jaccard': '0.001+-0.000', 'disagree_pair': '0.055+-0.003', 'cka_h1_pair': '0.922+-0.005', 'cka_h2_pair': '0.926+-0.005'}
+  ('emir_v2', 'targeted_magnitude') {'jaccard': '0.518+-0.009', 'disagree_pair': '0.072+-0.002', 'cka_h1_pair': '0.997+-0.000', 'cka_h2_pair': '0.987+-0.001'}
+  ('emir_v2_0.1pct', 'targeted_magnitude') {'jaccard': '0.314+-0.018', 'disagree_pair': '0.328+-0.010', 'cka_h1_pair': '1.000+-0.000', 'cka_h2_pair': '0.933+-0.007'}
+  ('random_subset_ft_0.1pct', 'targeted_magnitude') {'jaccard': '0.000+-0.000', 'disagree_pair': '0.604+-0.013', 'cka_h1_pair': '0.484+-0.012', 'cka_h2_pair': '0.378+-0.019'}
+== B single
+  ('emir_v2', 'random') {'acc': '0.963+-0.001', 'disagree_f0': '0.030+-0.001', 'n_modified': '5468.817+-0.154'}
+  ('global_ft_0.1pct', 'random') {'acc': '0.947+-0.003', 'disagree_f0': '0.046+-0.004', 'n_modified': '109.000+-0.000'}
+  ('global_ft_5pct', 'random') {'acc': '0.958+-0.001', 'disagree_f0': '0.036+-0.003', 'n_modified': '5469.000+-0.000'}
+  ('emir_v2_0.1pct', 'random') {'acc': '0.954+-0.001', 'disagree_f0': '0.039+-0.001', 'n_modified': '108.967+-0.067'}
+  ('random_subset_ft_0.1pct', 'random') {'acc': '0.937+-0.004', 'disagree_f0': '0.056+-0.004', 'n_modified': '102.600+-1.008'}
+  ('emir_v2', 'targeted_magnitude') {'acc': '0.852+-0.003', 'disagree_f0': '0.144+-0.003', 'n_modified': '5468.817+-0.199'}
+  ('global_ft_0.1pct', 'targeted_magnitude') {'acc': '0.710+-0.026', 'disagree_f0': '0.288+-0.026', 'n_modified': '109.000+-0.000'}
+  ('global_ft_5pct', 'targeted_magnitude') {'acc': '0.897+-0.005', 'disagree_f0': '0.100+-0.005', 'n_modified': '5469.000+-0.000'}
+  ('emir_v2_0.1pct', 'targeted_magnitude') {'acc': '0.605+-0.012', 'disagree_f0': '0.392+-0.012', 'n_modified': '108.983+-0.033'}
+  ('random_subset_ft_0.1pct', 'targeted_magnitude') {'acc': '0.355+-0.013', 'disagree_f0': '0.644+-0.013', 'n_modified': '101.817+-0.789'}
+== C
+  ('emir_v2', 'random') {'acc_b_damaged': '0.892+-0.026', 'acc_b_transferred': '0.893+-0.025', 'acc_b_direct': '0.965+-0.001'}
+  ('global_ft_0.1pct', 'random') {'acc_b_damaged': '0.892+-0.026', 'acc_b_transferred': '0.734+-0.049', 'acc_b_direct': '0.946+-0.004'}
+  ('global_ft_5pct', 'random') {'acc_b_damaged': '0.892+-0.026', 'acc_b_transferred': '0.882+-0.021', 'acc_b_direct': '0.959+-0.002'}
+  ('emir_v2_0.1pct', 'random') {'acc_b_damaged': '0.892+-0.026', 'acc_b_transferred': '0.871+-0.033', 'acc_b_direct': '0.956+-0.003'}
+  ('random_subset_ft_0.1pct', 'random') {'acc_b_damaged': '0.892+-0.026', 'acc_b_transferred': '0.854+-0.051', 'acc_b_direct': '0.942+-0.006'}
+  ('emir_v2', 'targeted_magnitude') {'acc_b_damaged': '0.161+-0.036', 'acc_b_transferred': '0.854+-0.009', 'acc_b_direct': '0.853+-0.009'}
+  ('global_ft_0.1pct', 'targeted_magnitude') {'acc_b_damaged': '0.161+-0.036', 'acc_b_transferred': '0.710+-0.026', 'acc_b_direct': '0.710+-0.026'}
+  ('global_ft_5pct', 'targeted_magnitude') {'acc_b_damaged': '0.161+-0.036', 'acc_b_transferred': '0.897+-0.005', 'acc_b_direct': '0.897+-0.005'}
+  ('emir_v2_0.1pct', 'targeted_magnitude') {'acc_b_damaged': '0.161+-0.036', 'acc_b_transferred': '0.597+-0.037', 'acc_b_direct': '0.588+-0.062'}
+  ('random_subset_ft_0.1pct', 'targeted_magnitude') {'acc_b_damaged': '0.161+-0.036', 'acc_b_transferred': '0.358+-0.026', 'acc_b_direct': '0.361+-0.030'}
+== D
+  ('f0', 'random') {'before': '0.975+-0.001', 'drop': '0.012+-0.001'}
+  ('damaged', 'random') {'before': '0.870+-0.014', 'drop': '0.104+-0.015'}
+  ('emir_v2', 'random') {'before': '0.963+-0.001', 'drop': '0.046+-0.006'}
+  ('global_ft_0.1pct', 'random') {'before': '0.947+-0.001', 'drop': '0.162+-0.019'}
+  ('global_ft_5pct', 'random') {'before': '0.958+-0.000', 'drop': '0.042+-0.006'}
+  ('emir_v2_0.1pct', 'random') {'before': '0.954+-0.001', 'drop': '0.072+-0.008'}
+  ('random_subset_ft_0.1pct', 'random') {'before': '0.937+-0.004', 'drop': '0.110+-0.015'}
+  ('f0', 'targeted_magnitude') {'before': '0.975+-0.001', 'drop': '0.013+-0.002'}
+  ('damaged', 'targeted_magnitude') {'before': '0.161+-0.014', 'drop': '0.011+-0.008'}
+  ('emir_v2', 'targeted_magnitude') {'before': '0.854+-0.003', 'drop': '0.090+-0.010'}
+  ('global_ft_0.1pct', 'targeted_magnitude') {'before': '0.710+-0.010', 'drop': '0.271+-0.025'}
+  ('global_ft_5pct', 'targeted_magnitude') {'before': '0.897+-0.002', 'drop': '0.078+-0.010'}
+  ('emir_v2_0.1pct', 'targeted_magnitude') {'before': '0.597+-0.014', 'drop': '0.128+-0.018'}
+  ('random_subset_ft_0.1pct', 'targeted_magnitude') {'before': '0.358+-0.010', 'drop': '0.087+-0.014'}
