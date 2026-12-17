@@ -42,6 +42,28 @@ studies:
       - {name: emir_v2_lean@3k, method: emir, hparams: *v2_lean, budgets: [0.001, 0.01, 0.05, 0.10], compute: 3000, save_info: true}
     out: results/emir_v2/lean_matched
 
+  # Tiny budgets (11-109 parameters): does the evolutionary support search matter here?
+  tiny_budget:
+    seeds: [0, 10]
+    lesions: *lesions_four
+    arms:
+      - {name: v2_lean, method: emir, hparams: *v2_lean, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
+      - {name: v2_lean_no_ga, method: emir, hparams: {<<: *v2_lean, p_crossover: 0.0, r_perturb: 0.0, r_move: 0.0, r_add: 0.0, r_del: 0.0}, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
+      - {name: global_ft, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
+    out: results/emir_v2/tiny_budget
+
+  # Repair-set size (run with repair.n_samples=250 / 1000 / 4000 and a matching out).
+  repair_size:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: targeted_magnitude, severities: [0.1]}
+    arms:
+      - {name: v2_lean, method: emir, hparams: *v2_lean, budgets: [0.05], compute: 3000}
+      - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
+      - {name: global_ft_kd, method: global_ft, hparams: {lr: 3.0e-3, kd_weight: 1.0}, budgets: [0.05], compute: 3000, teacher: true}
+    out: results/emir_v2/repair_size_1000
+
   # Component ablations (budget 5%, 3k passes, 10 seeds).
   ablations:
     seeds: [0, 10]
