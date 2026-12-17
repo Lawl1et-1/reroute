@@ -52,6 +52,14 @@ studies:
       - {name: global_ft, method: global_ft, hparams: {lr: 1.0e-2}, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
     out: results/emir_v2/tiny_budget
 
+  # Gradient counterpart of support re-selection (IHT) at tiny budgets.
+  tiny_iht:
+    seeds: [0, 10]
+    lesions: *lesions_four
+    arms:
+      - {name: iht_ft, method: iht_ft, hparams: {lr: 0.1}, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
+    out: results/emir_v2/tiny_iht
+
   # Repair-set size (run with repair.n_samples=250 / 1000 / 4000 and a matching out).
   repair_size:
     seeds: [0, 10]

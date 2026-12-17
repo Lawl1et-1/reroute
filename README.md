@@ -218,6 +218,14 @@ variation changes nothing here either. v2-lean is ahead of global FT on
 diffuse damage at every tiny budget (random 30%: 93.7 / 94.7 / 95.5 vs
 92.5 / 94.2 / 94.7 with 11 / 33 / 109 parameters) and behind on targeted
 damage at 109 parameters (65.6 vs 71.0; 53.0 vs 62.1).
+A second sparse gradient baseline that, like v2, keeps re-selecting its
+support – iterative hard thresholding (Adam step on all surviving weights,
+then keep the k largest changes; lr tuned on validation) – does not remove
+this edge: at 109 parameters on diffuse damage v2-lean 95.5 / 95.3 vs IHT
+93.2 / 94.1 vs global FT 94.7 / 94.9 (random / neuron 30%); on targeted damage
+both gradient methods lead ([summary](results/emir_v2/tiny_iht/summary.md)).
+This small advantage (+0.4–0.8 points) at 0.1% budgets on diffuse damage is the
+only setting where EMIR beat every tuned baseline at matched compute.
 
 **Repair-set size (250 / 1,000 / 4,000 images, 10 seeds, budget 5%, 3k
 passes).** On random 30% damage, EMIR v2-lean vs global FT with its

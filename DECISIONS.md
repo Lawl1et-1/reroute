@@ -114,3 +114,9 @@ reviewed and reverted. Newest at the bottom.
 - **Early-stopped fine-tuning** (hold-out part of the repair set) was tuned on
   validation (best: lr 3e-3, 10% hold-out, 92.8%) but does not beat plain
   fine-tuning at lr 3e-4 (93.2%), so it is not used as a main baseline.
+- **IHT baseline** (iterative hard thresholding fine-tuning) added to test
+  whether EMIR's only remaining advantage – 0.1% budgets, diffuse damage – is
+  just support re-selection, which gradient methods can do too. Tuned on
+  validation (lr 0.1 at a 0.1% budget, 77.3%; 3e-4 at 5%, 92.9%), it is not
+  stronger than plain global FT on validation and does not remove EMIR's edge
+  there on test (10 seeds).
