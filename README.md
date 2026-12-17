@@ -224,8 +224,9 @@ then keep the k largest changes; lr tuned on validation) – does not remove
 this edge: at 109 parameters on diffuse damage v2-lean 95.5 / 95.3 vs IHT
 93.2 / 94.1 vs global FT 94.7 / 94.9 (random / neuron 30%); on targeted damage
 both gradient methods lead ([summary](results/emir_v2/tiny_iht/summary.md)).
-This small advantage (+0.4–0.8 points) at 0.1% budgets on diffuse damage is the
-only setting where EMIR beat every tuned baseline at matched compute.
+On MNIST, this small advantage (+0.4–0.8 points) at 0.1% budgets on diffuse
+damage is the only setting where EMIR beat every tuned baseline at matched
+compute (on Fashion-MNIST, v2 was also ahead on diffuse damage at 5%).
 
 **Repair-set size (250 / 1,000 / 4,000 images, 10 seeds, budget 5%, 3k
 passes).** On random 30% damage, EMIR v2-lean vs global FT with its

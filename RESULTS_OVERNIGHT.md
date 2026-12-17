@@ -92,8 +92,9 @@ improving.
 v2-lean ≥ global FT on diffuse damage, behind on targeted damage at 109
 parameters. An IHT baseline (gradient fine-tuning with continuous support
 re-selection) does not remove v2's small edge on diffuse damage at 109
-parameters (95.5 vs 93.2 IHT vs 94.7 FT on random 30%) – the only setting
-where EMIR beat every tuned baseline at matched compute.
+parameters (95.5 vs 93.2 IHT vs 94.7 FT on random 30%) – on MNIST the only
+setting where EMIR beat every tuned baseline at matched compute (on
+Fashion-MNIST v2 was also ahead on diffuse damage at 5%).
 
 **Repair-set size (10 seeds)**: with its validation-chosen lr, global FT
 matches v2-lean on random 30% damage at every size (95.4 vs 95.5 at 250
