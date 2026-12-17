@@ -220,38 +220,48 @@ def fig9_and_10() -> None:
 
 
 def fig11() -> None:
-    rows = runs(V2 / "exp_a")
+    rows = runs(V2 / "exp_a2")
     if not rows:
         return
     S = summ(rows)
     ref_path = Path("results/sweep/f0_reference.json")
     ref = json.loads(ref_path.read_text())["independent_f0_pairs"] if ref_path.exists() else None
-    arms = [("reorg", GREEN, "EMIR v2 reorganisation (no W0)"), ("reorg_regrow", AQUA, "EMIR v2 reorg. + regrowth"),
-            ("restoration", MAGENTA, "EMIR v2 restoration (W0 objective + restore op.)"), ("global_ft", BLUE, "global FT"), ("global_ft_regrow", ORANGE, "global FT + regrowth")]
     lesions = list(dict.fromkeys((r["lesion"], r["severity"]) for r in rows))
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4))
-    for ax, (metric, lab) in zip(axes, (("acc", "test accuracy"), ("w0_l2_full", "‖W_eff − W0‖₂ (all positions)"), ("cka_h2", "linear CKA to f0, hidden 2"))):
+    style_of = {"restore_w0": (MAGENTA, "D", "restore W0 (largest lost weights, needs W0)"), "restoration_seeded": (ORANGE, "^", "EMIR v2 restoration mode (needs W0)"),
+                "reorg": (GREEN, "o", "EMIR v2 reorganisation (no W0)"), "global_ft": (BLUE, "s", "global FT (no W0)")}
+    fig, axes = plt.subplots(2, len(lesions), figsize=(4.4 * len(lesions), 7.4))
+    for j, (les, sev) in enumerate(lesions):
+        ax = axes[0, j]
         style(ax)
-        width = 0.16
-        for j, (arm, col, name) in enumerate(arms):
-            xs, ys, lo, hi = [], [], [], []
-            for i, (les, sev) in enumerate(lesions):
-                r = S.get((les, sev, arm, "0.05"))
-                if r is None:
-                    continue
-                xs.append(i + (j - 2) * width)
-                ys.append(r[f"{metric}_mean"])
-                lo.append(r[f"{metric}_mean"] - r[f"{metric}_lo"])
-                hi.append(r[f"{metric}_hi"] - r[f"{metric}_mean"])
-            ax.bar(xs, ys, width * 0.92, color=col, yerr=[lo, hi], capsize=2, label=name)
-        if metric == "cka_h2" and ref:
-            ax.axhline(ref["cka_h2"]["mean"], color=INK, ls=":", lw=1.2, label="independent f0 vs f0")
-            ax.set_ylim(0, 1)
-        ax.set_xticks(range(len(lesions)), [f"{TITLES[l]}\n{float(s):.0%}" for l, s in lesions], fontsize=8)
-        ax.set_ylabel(lab, fontsize=9)
-    legend_below(fig, axes[2], ncol=3)
-    fig.suptitle("Experiment A: does repair require recovering W0? (10 seeds, budget 5%, 3k passes)", fontsize=10)
-    fig.tight_layout(rect=(0, 0.12, 1, 0.94))
+        f0 = next(v for k, v in S.items() if k[0] == les)["f0_acc_mean"]
+        dam = next(v for k, v in S.items() if k[0] == les)["damaged_acc_mean"]
+        ax.axhline(f0, color=INK, ls="--", lw=1.1, label="intact f0")
+        ax.axhline(dam, color=MUTED, lw=1.3, label="damaged")
+        for arm, (col, mk, lab) in style_of.items():
+            pts = sorted([v for k, v in S.items() if k[0] == les and k[2] == arm], key=lambda v: v["n_modified_mean"])
+            if pts:
+                ax.errorbar([p["n_modified_mean"] for p in pts], [p["acc_mean"] for p in pts],
+                            yerr=[[p["acc_mean"] - p["acc_lo"] for p in pts], [p["acc_hi"] - p["acc_mean"] for p in pts]],
+                            color=col, marker=mk, lw=1.8, ms=6, capsize=2, label=lab)
+        ax.set_xscale("log")
+        ax.set_title(f"{TITLES[les]} {float(sev):.0%}", fontsize=10)
+        ax.set_xlabel("modified parameters (L0, log)", fontsize=9)
+        ax.set_ylabel("test accuracy", fontsize=9)
+        ax = axes[1, j]
+        style(ax)
+        for arm, (col, mk, lab) in style_of.items():
+            pts = [v for k, v in S.items() if k[0] == les and k[2] == arm]
+            ax.scatter([p["w0_l2_full_mean"] for p in pts], [p["cka_h2_mean"] for p in pts], color=col, marker=mk, s=40, label=lab)
+        ax.scatter([next(v for k, v in S.items() if k[0] == les)["w0_l2_full_mean"] * 0 + 0], [1.0], color=INK, marker="*", s=80, label="f0 itself")
+        if ref:
+            ax.axhline(ref["cka_h2"]["mean"], color=INK, ls=":", lw=1.1, label="independent f0 vs f0")
+        ax.set_xlabel("‖W_eff − W0‖₂ (all positions)", fontsize=9)
+        ax.set_ylabel("linear CKA to f0 (hidden 2)", fontsize=9)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    h2, l2 = axes[1, 0].get_legend_handles_labels()
+    fig.legend(h + [h2[-1]] + [h2[-2]], l + [l2[-1]] + [l2[-2]], loc="lower center", ncol=4, frameon=False, fontsize=8.5)
+    fig.suptitle("Experiment A: restoration (needs W0) vs reorganisation (no W0); 10 seeds, 3k passes", fontsize=10)
+    fig.tight_layout(rect=(0, 0.08, 1, 0.95))
     fig.savefig(FIG / "fig11_restoration.png", dpi=150)
     plt.close(fig)
 
@@ -272,11 +282,11 @@ def fig12() -> None:
         ax.barh(ys, [v["acc_mean"] for v in vals], color=cols, xerr=[[v["acc_mean"] - v["acc_lo"] for v in vals], [v["acc_hi"] - v["acc_mean"] for v in vals]], capsize=2)
         ax.axvline(vals[0]["damaged_acc_mean"], color=INK, ls=":", lw=1)
         ax.set_yticks(ys, arms, fontsize=8)
-        ax.invert_yaxis()
         ax.set_title(f"{TITLES[les]} {float(sev):.0%}", fontsize=10)
         ax.set_xlabel("test accuracy", fontsize=9)
         lo = min(v["acc_lo"] for v in vals)
         ax.set_xlim(max(0, lo - 0.05), 1)
+    axes[0].invert_yaxis()  # shared y: invert once
     fig.suptitle("Ablations of EMIR v2 (green = full v2, grey = one component changed, blue = gradient baselines; dotted = damaged); 10 seeds", fontsize=10)
     fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(FIG / "fig12_ablations.png", dpi=150)
