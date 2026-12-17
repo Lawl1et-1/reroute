@@ -156,8 +156,12 @@ EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 / 79.1%
 
 ### 8. Compute scaling
 
-**At 30k passes EMIR v2 catches up with tuned global FT** (10 seeds, budget
-5%, [summary](results/emir_v2/scaling/summary.md)): random 30% / 50%:
+![All methods vs compute](results/figures/fig16_scaling_all.png)
+
+**EMIR v2 reaches tuned global FT's accuracy, but only with 10–100× more
+compute.** Tuned global FT is at its plateau after 300–3k passes; v2 needs
+30k passes to match it (10 seeds, budget 5%,
+[summary](results/emir_v2/scaling/summary.md)). At 30k passes, v2 vs global FT: random 30% / 50%:
 96.4 / 94.9 vs 95.4 / 93.5; neuron 30% / 50%: 96.6 / 95.2 vs 96.0 / 94.7;
 targeted |w| 10%: 89.8 vs 89.2; targeted saliency 10%: 90.9 vs 89.7. Only the
 most severe targeted lesions remain behind (|w| 30%: 86.4 vs 87.1; saliency
@@ -165,6 +169,8 @@ most severe targeted lesions remain behind (|w| 30%: 86.4 vs 87.1; saliency
 over-fit the 1,000 repair images), while the forward-only method keeps
 converging – consistent with v2's gap at 3k passes being a compute-cost gap
 (a forward-only sensitivity estimate costs ~2·#units passes vs 3 for backprop).
+On diffuse damage v2 at 30k ends slightly above global FT's best compute
+level as well (random 30%: 96.4 vs ~96.3–96.5 at 300 passes), i.e. a tie.
 EMIR v1 also improves with compute (targeted |w| 10%: 28.1% → 49.6%) but
 stays far behind; ES refinement does not help even at 30k.
 

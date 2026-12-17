@@ -455,9 +455,61 @@ def fig15() -> None:
     plt.close(fig)
 
 
+def fig16() -> None:
+    """Compute scaling of all families on seeds 0-9 (5% budget)."""
+    old_scal = runs(Path("results/emir/scaling"))
+    new_scal = runs(V2 / "scaling")
+    if not old_scal or not new_scal:
+        return
+    seeds = {r["seed"] for r in new_scal}
+    rows = []
+    fam_map = {"emir@30k": ("EMIR v1", 30000), "global_ft@30k": ("global FT, lr 1e-3 (untuned)", 30000), "random_search@30k": ("random search", 30000),
+               "emir_v2@30k": ("EMIR v2", 30000), "global_ft_tuned@30k": ("global FT, tuned lr", 30000)}
+    for r in old_scal + new_scal:
+        if r["arm"] in fam_map and r["seed"] in seeds:
+            rows.append({**r, "family": fam_map[r["arm"]][0], "compute_k": fam_map[r["arm"]][1]})
+    m300 = {"emir@300": "EMIR v1", "emir@3k": "EMIR v1", "global_ft@300": "global FT, lr 1e-3 (untuned)", "global_ft@3k": "global FT, lr 1e-3 (untuned)",
+            "random_search@3k": "random search"}
+    for r in runs(Path("results/emir/matched")):
+        if r["arm"] in m300 and r["seed"] in seeds and r["budget"] == "0.05":
+            rows.append({**r, "family": m300[r["arm"]], "compute_k": 300 if r["arm"].endswith("300") else 3000})
+    m2 = {"emir_v2@300": "EMIR v2", "emir_v2@3k": "EMIR v2", "global_ft@300": "global FT, tuned lr", "global_ft@3k": "global FT, tuned lr"}
+    for r in runs(V2 / "matched"):
+        if r["arm"] in m2 and r["seed"] in seeds and r["budget"] == "0.05":
+            rows.append({**r, "family": m2[r["arm"]], "compute_k": 300 if r["arm"].endswith("300") else 3000})
+    S = summarize(rows, ["lesion", "severity", "family", "compute_k"], ["acc", "damaged_acc", "f0_acc"])
+    conds = sorted({(r["lesion"], r["severity"]) for r in new_scal}, key=lambda t: (LESIONS.index(t[0]), float(t[1])))
+    styles = {"EMIR v1": (GREEN, "o", ":"), "EMIR v2": (GREEN, "o", "-"), "global FT, lr 1e-3 (untuned)": (BLUE, "s", ":"),
+              "global FT, tuned lr": (BLUE, "s", "-"), "random search": (YELLOW, "D", "-")}
+    fig, axes = plt.subplots(2, 4, figsize=(14, 6.8), sharex=True)
+    for ax, (les, sev) in zip(axes.T.reshape(-1), conds):
+        style(ax)
+        sel = [r for r in S if r["lesion"] == les and r["severity"] == sev]
+        if not sel:
+            continue
+        ax.axhline(sel[0]["f0_acc_mean"], color=INK, ls="--", lw=1.1, label="intact f0")
+        ax.axhline(sel[0]["damaged_acc_mean"], color=MUTED, lw=1.3, label="damaged")
+        for fam, (col, mk, ls) in styles.items():
+            pts = sorted([r for r in sel if r["family"] == fam], key=lambda r: int(r["compute_k"]))
+            if pts:
+                ax.errorbar([int(p["compute_k"]) for p in pts], [p["acc_mean"] for p in pts], yerr=[[p["acc_mean"] - p["acc_lo"] for p in pts], [p["acc_hi"] - p["acc_mean"] for p in pts]],
+                            color=col, marker=mk, ls=ls, lw=1.8, capsize=2, label=fam, markerfacecolor=col if ls == "-" else "white")
+        ax.set_xscale("log")
+        ax.set_title(f"{TITLES[les]} {float(sev):.0%}", fontsize=9.5)
+    for ax in axes[1]:
+        ax.set_xlabel("compute (repair-set passes)", fontsize=9)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("test accuracy (budget 5%)", fontsize=9)
+    legend_below(fig, axes[0, 0], ncol=7)
+    fig.suptitle(f"Compute scaling, all methods ({len(seeds)} seeds, 95% CI)", fontsize=10)
+    fig.tight_layout(rect=(0, 0.06, 1, 0.95))
+    fig.savefig(FIG / "fig16_scaling_all.png", dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
-    for f in (fig7_and_8, fig9_and_10, fig11, fig12, fig13, fig14, fig15):
+    for f in (fig7_and_8, fig9_and_10, fig11, fig12, fig13, fig14, fig15, fig16):
         try:
             f()
             print("ok", f.__name__)
