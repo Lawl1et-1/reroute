@@ -137,3 +137,25 @@ reviewed and reverted. Newest at the bottom.
   the README key findings were rewritten accordingly. SPSA (30 seeds) is
   clearly weaker than EMIR v2-lean, so the defensible positive claim is
   "best forward-only method tested", not "better than fine-tuning".
+
+## Project website (2026-12-17)
+
+- **Where**: plain static HTML/CSS in `docs/` (`index.html`, `style.css`,
+  `img/`), served by GitHub Pages from `master` /docs (legacy build, enabled
+  via `gh api POST repos/Lawl1et-1/reroute/pages`). No framework, no JS
+  needed. `docs/.nojekyll` skips Jekyll, so the existing `docs/*.md` notes are
+  not rendered by Pages; the site links to their GitHub views instead.
+- **Images**: 11 of the 16 figures, converted to WebP (max width 1600 px,
+  quality 88, ~0.75 MB in total) and lazy-loaded; each links to the
+  full-resolution PNG on GitHub. fig2–fig6 (first sweep / EMIR v1 only) are
+  left out because later figures supersede them.
+- **fig15 regenerated**: its repair-set panel showed global FT only with the
+  earlier, too-large lr (3e-3), which made EMIR look better than the
+  validation-chosen setting does. It now also plots global FT with lr 3e-4
+  (from `results/emir_v2/repair_size_ft_*`), and the lr 3e-3 line is labelled
+  "too large". No new runs were needed.
+- **Framing**: the site states up front that EMIR ties or trails tuned
+  fine-tuning at equal compute and is the strongest black-box method tested;
+  every number on the page is copied from the results files (headline.md,
+  exp_a2, bcd, diffuse_retuned/paired.md).
+- Repository homepage field and description point to the site.

@@ -9,6 +9,8 @@ with **EMIR** (Evolutionary Minimal-Intervention Repair), a black-box,
 forward-only, multi-objective (NSGA-II) repair method, under identical repair
 data, compute accounting and contract checks.
 
+**Project website: <https://lawl1et-1.github.io/reroute/>** (findings, figures, method).
+
 **Status: research prototype.** All numbers below are measured on the MNIST
 test set (plus Fashion-MNIST and a second architecture), as mean [95% CI] over
 seeds; nothing was tuned on test data. Novelty has **not** been checked
