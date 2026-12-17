@@ -71,6 +71,15 @@ studies:
       - {name: iht_diffuse_tuned, method: iht_ft, hparams: {lr: 3.0e-3}, budgets: [0.001], compute: 3000}
     out: results/emir_v2/diffuse_retuned
 
+  diffuse_v2_retuned:
+    seeds: [0, 30]
+    lesions:
+      - {type: random, severities: [0.1, 0.3, 0.5]}
+      - {type: neuron, severities: [0.1, 0.3, 0.5]}
+    arms:
+      - {name: emir_v2_lean_diffuse_tuned, method: emir, hparams: {<<: *v2_lean, fd_batch: 250, n_inject: 8}, budgets: [0.001], compute: 3000}
+    out: results/emir_v2/diffuse_v2_retuned
+
   # Zeroth-order black-box control (SPSA / MeZO-style), tuned on validation.
   spsa_matched:
     seeds: [0, 30]
