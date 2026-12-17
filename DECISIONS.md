@@ -159,3 +159,26 @@ reviewed and reverted. Newest at the bottom.
   every number on the page is copied from the results files (headline.md,
   exp_a2, bcd, diffuse_retuned/paired.md).
 - Repository homepage field and description point to the site.
+
+## Website redesign and French version (2026-12-17)
+
+- **Wide layout**: content container 1360 px max with fluid padding; long
+  paragraphs stay at ~70ch. Hero is two columns (summary | key-numbers card),
+  findings and limitations are card grids (3 / 2 / 1 columns at desktop /
+  tablet / phone), sections alternate background bands.
+- **Figures**: near-square figures sit beside their caption (2:1 grid,
+  alternating sides); very wide figures span the full container with a
+  two-column caption. Clicking opens a lightbox (native `<dialog>`) with a
+  larger WebP (`docs/img/full/`, max 2,600 px, ~0.9 MB in total, loaded only
+  on click), an "actual size" pan mode and a link to the original PNG.
+- **Table**: full width with a header that sticks under the top bar; on
+  narrow screens it scrolls inside its own box with a pinned first column.
+- **Navigation**: full-width sticky bar, active section highlighted from the
+  scroll position, smooth scrolling unless the user prefers reduced motion.
+- **English / French**: both languages are in the page (`.en` / `.fr`
+  elements), the EN/FR switch at the top right only toggles `<html lang>`;
+  the choice is saved in localStorage, and the first visit follows the
+  browser language. Figure images stay in English (stated on the page).
+  The French text is a translation of the same content, with the same
+  numbers and the same framing.
+- No framework: `index.html`, `style.css`, `site.js` (~4 KB).

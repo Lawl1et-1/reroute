@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reroute: Evolutionary Minimal-Intervention Repair of Damaged Neural Networks</title>
-<meta name="description" content="An empirical study of repair vs reorganisation in damaged neural networks, with EMIR, a gradient-free multi-objective repair method. Honest results: EMIR ties or trails tuned fine-tuning at equal compute and is the strongest black-box method tested.">
+<script>
+  // pick the language before first paint: saved choice, else browser language
+  (function () {
+    var l = null;
+    try { l = localStorage.getItem("reroute-lang"); } catch (e) {}
+    if (l !== "en" && l !== "fr") l = (navigator.language || "").toLowerCase().indexOf("fr") === 0 ? "fr" : "en";
+    document.documentElement.lang = l;
+  })();
+</script>
+<meta name="description" content="An empirical study of repair vs reorganisation in damaged neural networks, with EMIR, a gradient-free multi-objective repair method. EMIR ties or trails tuned fine-tuning at equal compute and is the strongest black-box method tested.">
 <meta property="og:title" content="Reroute: repairing damaged neural networks with minimal interventions">
 <meta property="og:description" content="Can we recover an intelligence without rebuilding the brain that originally acquired it? An empirical study on MNIST / Fashion-MNIST MLPs.">
 <meta property="og:image" content="https://lawl1et-1.github.io/reroute/img/fig11_restoration.webp">
@@ -13,362 +22,657 @@
 </head>
 <body>
 
-<div class="topbar">
-  <nav aria-label="Sections">
-    <a class="brand" href="#top">Reroute</a>
-    <a href="#findings">Findings</a>
-    <a href="#table">Table</a>
-    <a href="#figures">Figures</a>
-    <a href="#method">Method</a>
-    <a href="#limitations">Limitations</a>
-    <a href="#reproduce">Reproduce</a>
-    <a href="https://github.com/Lawl1et-1/reroute">GitHub</a>
-  </nav>
-</div>
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="#top"><span class="brand-dot"></span><span class="brand-name">Reroute</span></a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#findings"><span class="en">Findings</span><span class="fr">Résultats</span></a>
+      <a href="#table"><span class="en">Table</span><span class="fr">Tableau</span></a>
+      <a href="#figures"><span class="en">Figures</span><span class="fr">Figures</span></a>
+      <a href="#method"><span class="en">Method</span><span class="fr">Méthode</span></a>
+      <a href="#limitations"><span class="en">Limitations</span><span class="fr">Limites</span></a>
+      <a href="#reproduce"><span class="en">Reproduce</span><span class="fr">Reproduire</span></a>
+    </nav>
+    <div class="nav-right">
+      <div class="lang-switch" role="group" aria-label="Language / Langue">
+        <button type="button" data-lang="en" aria-pressed="true" title="English">EN</button>
+        <button type="button" data-lang="fr" aria-pressed="false" title="Français">FR</button>
+      </div>
+      <a class="gh-link" href="https://github.com/Lawl1et-1/reroute" aria-label="GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.530 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.780-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.020.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </div>
+</header>
 
 <main id="top">
 
-<header class="hero">
-  <div class="kicker">Research prototype · empirical study</div>
-  <h1>Reroute: Evolutionary Minimal-Intervention Repair of Damaged Neural Networks</h1>
-  <p class="question">Can we recover an intelligence without rebuilding the brain that originally acquired it?</p>
-  <p class="lede">
-    We take a trained neural network, damage it by deleting connections or whole
-    neurons, and ask how well it can be repaired by changing only a small number of
-    its remaining weights, without access to the original weights. Is it better to
-    put the lost pieces back (<em>restoration</em>) or to let the surviving network
-    find a new way to compute the same thing (<em>reorganisation</em>)? We compare
-    gradient fine-tuning with black-box search methods, including EMIR, an
-    evolutionary multi-objective method that only runs the network forward,
-    under identical repair data and compute budgets.
-  </p>
-  <div class="buttons">
-    <a class="btn primary" href="https://github.com/Lawl1et-1/reroute">Code on GitHub</a>
-    <a class="btn" href="https://github.com/Lawl1et-1/reroute/blob/master/README.md">Full README</a>
-    <a class="btn" href="#reproduce">Reproduce</a>
-  </div>
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="en">Research prototype · empirical study</span><span class="fr">Prototype de recherche · étude empirique</span></div>
+      <h1>Reroute: <span class="en">Evolutionary Minimal-Intervention Repair of Damaged Neural Networks</span><span class="fr">réparation évolutionnaire à intervention minimale de réseaux de neurones endommagés</span></h1>
+      <p class="question"><span class="en">Can we recover an intelligence without rebuilding the brain that originally acquired it?</span><span class="fr">Peut-on retrouver une intelligence sans reconstruire le cerveau qui l’avait acquise ?</span></p>
+      <p class="lede en">
+        We take a trained neural network, damage it by deleting connections or whole
+        neurons, and ask how well it can be repaired by changing only a small number of
+        its remaining weights, without access to the original weights. Is it better to
+        put the lost pieces back (<em>restoration</em>) or to let the surviving network
+        find a new way to compute the same thing (<em>reorganisation</em>)? We compare
+        gradient fine-tuning with black-box search methods, including EMIR, an
+        evolutionary multi-objective method that only runs the network forward,
+        under identical repair data and compute budgets.
+      </p>
+      <p class="lede fr">
+        On prend un réseau de neurones entraîné, on l’endommage en supprimant des
+        connexions ou des neurones entiers, et on se demande à quel point on peut le
+        réparer en ne modifiant qu’un petit nombre de ses poids restants, sans accès aux
+        poids d’origine. Vaut-il mieux remettre les pièces perdues (<em>restauration</em>)
+        ou laisser le réseau survivant trouver une autre façon de calculer la même chose
+        (<em>réorganisation</em>) ? On compare le fine-tuning par gradient à des méthodes de
+        recherche boîte noire, dont EMIR, une méthode évolutionnaire multi-objectif qui
+        n’exécute le réseau qu’en passe avant, avec les mêmes données de réparation et le
+        même budget de calcul.
+      </p>
+      <div class="buttons">
+        <a class="btn primary" href="https://github.com/Lawl1et-1/reroute"><span class="en">Code on GitHub</span><span class="fr">Code sur GitHub</span></a>
+        <a class="btn" href="https://github.com/Lawl1et-1/reroute/blob/master/README.md"><span class="en">Full README</span><span class="fr">README complet</span></a>
+        <a class="btn" href="#reproduce"><span class="en">Reproduce</span><span class="fr">Reproduire</span></a>
+      </div>
+      <p class="fineprint en">
+        All numbers are test-set accuracy on MNIST (plus Fashion-MNIST and a second MLP),
+        mean [95% CI] over seeds; hyper-parameters were tuned only on validation data of
+        separate seeds. Novelty has <b>not</b> been verified against the literature.
+      </p>
+      <p class="fineprint fr">
+        Tous les chiffres sont des précisions sur le jeu de test MNIST (plus Fashion-MNIST et
+        un second MLP), moyenne [IC 95 %] sur les graines ; les hyper-paramètres ont été
+        réglés uniquement sur les données de validation de graines distinctes. La nouveauté
+        n’a <b>pas</b> été vérifiée dans la littérature.
+      </p>
+    </div>
 
-  <div class="callout">
-    <strong>The short, honest answer</strong>
-    <p>
-      At equal compute, <b>EMIR does not beat properly tuned gradient fine-tuning</b>:
-      it ties on diffuse damage and is behind on targeted damage. It is, however,
-      <b>the strongest gradient-free (black-box) repair method we tested</b>, clearly
-      ahead of SPSA, CMA-ES and random search on targeted damage. The more
-      interesting results are about repair itself: with a tiny budget, rerouting
-      around damage beats restoring the original weights; repairs do not transfer
-      between lesions; and repaired networks are fragile.
-    </p>
+    <aside class="keycard" aria-labelledby="keynum">
+      <h2 id="keynum"><span class="en">Key numbers</span><span class="fr">Chiffres clés</span></h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="big good">95.4<small>%</small> <small>vs 89.9%</small></div>
+          <p class="en">Rerouting vs restoring original weights, with only 109 changed parameters (random 30% damage).</p>
+          <p class="fr">Réorganiser vs restaurer les poids d’origine, avec seulement 109 paramètres modifiés (30 % de connexions retirées au hasard).</p>
+        </div>
+        <div class="stat">
+          <div class="big good">69.0<small>%</small> <small>vs 13.8%</small></div>
+          <p class="en">EMIR vs tuned SPSA (black-box), after removing the 50% largest weights; 5% budget.</p>
+          <p class="fr">EMIR vs SPSA réglé (boîte noire), après retrait des 50 % plus grands poids ; budget 5 %.</p>
+        </div>
+        <div class="stat">
+          <div class="big">±0.4 <small>pts</small></div>
+          <p class="en">EMIR − tuned fine-tuning, paired, 0.1% budget: a tie, not a win.</p>
+          <p class="fr">EMIR − fine-tuning réglé, apparié, budget 0,1 % : une égalité, pas une victoire.</p>
+        </div>
+        <div class="stat">
+          <div class="big">1.2 <small>vs 7–27 pts</small></div>
+          <p class="en">Accuracy lost to a second 10% lesion: intact network vs 0.1% repairs.</p>
+          <p class="fr">Précision perdue après une seconde lésion de 10 % : réseau intact vs réparations à 0,1 %.</p>
+        </div>
+      </div>
+      <p class="foot en">MNIST, 784-128-64-10 MLP (97.6% intact), 1,000 repair images, 3,000 repair-set passes.</p>
+      <p class="foot fr">MNIST, MLP 784-128-64-10 (97,6 % intact), 1 000 images de réparation, 3 000 passes sur le jeu de réparation.</p>
+    </aside>
   </div>
-  <p class="small muted">
-    All numbers are test-set accuracy on MNIST (plus Fashion-MNIST and a second MLP),
-    mean [95% CI] over seeds; hyper-parameters were tuned only on validation data of
-    separate seeds. Novelty has <b>not</b> been verified against the literature.
-  </p>
-</header>
+</section>
 
 <!-- ================= FINDINGS ================= -->
-<section id="findings">
-  <h2>Key findings</h2>
-  <p class="small muted">MNIST, 784-128-64-10 MLP (97.6% intact), 1,000 repair images, matched compute (3,000 repair-set passes) unless stated.</p>
+<section id="findings" class="band">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow"><span class="en">Results</span><span class="fr">Résultats</span></div>
+      <h2><span class="en">Key findings</span><span class="fr">Principaux résultats</span></h2>
+      <p class="en">MNIST, 784-128-64-10 MLP (97.6% intact), 1,000 repair images, matched compute (3,000 repair-set passes) unless stated.</p>
+      <p class="fr">MNIST, MLP 784-128-64-10 (97,6 % intact), 1 000 images de réparation, calcul égal (3 000 passes) sauf mention contraire.</p>
+    </div>
 
-  <ol class="findings">
-    <li>
-      <h3>1. With a tiny budget, rerouting beats restoring the original weights</h3>
-      <p>
-        Allowed to change only 109 parameters (0.1%), reorganising the surviving
-        weights (EMIR, no access to the original weights W0) beats putting back the
-        109 largest lost weights with their exact original values:
-        <span class="num">95.4% vs 89.9%</span> after removing 30% of connections at random, and
-        <span class="num">61.8% vs 21.2%</span> after removing the 10% largest weights.
-        With a larger budget (5%), restoration wins (97.2% vs 96.4% and 94.3% vs 85.1%).
-        Repairs without W0 do not move back towards W0, yet their internal
-        representations stay closer to f0 (CKA 0.94–0.95 on random damage) than an
-        independently trained network's are (0.90). <span class="muted">10 seeds.</span>
-      </p>
-    </li>
-    <li>
-      <h3>2. Repaired networks are fragile</h3>
-      <p>
-        A second random 10% lesion costs the intact network
-        <span class="num">1.2 points</span>. The same second lesion costs a 5% repair
-        <span class="num">4–9 points</span> and a 0.1% repair <span class="num">7–27 points</span>
-        (EMIR 0.1%: 7.2 / 12.8; fine-tuning 0.1%: 16.2 / 27.1 on random / targeted first damage).
-        Small repairs work, but they leave the network with little margin. <span class="muted">10 seeds × 5 second lesions.</span>
-      </p>
-    </li>
-    <li>
-      <h3>3. Repairs do not transfer between lesions</h3>
-      <p>
-        A repair found for one lesion, applied unchanged to a different lesion of the
-        same network, does not help: for two random 30% lesions,
-        the unrepaired second lesion scores <span class="num">88.4%</span>, with the first repair added
-        <span class="num">86.1%</span>, and repaired directly <span class="num">96.3%</span>.
-        For targeted damage the borrowed repair helps a little
-        (16.3% → 26.8%) but is nowhere near a direct repair (83.5%).
-        Repairs are lesion-specific. <span class="muted">EMIR 5%, 10 seeds.</span>
-      </p>
-    </li>
-    <li>
-      <h3>4. EMIR is the strongest black-box method tested, but not better than tuned fine-tuning</h3>
-      <p>
-        On the hardest damage (the 50% largest weights removed, 5% budget), EMIR v2-lean reaches
-        <span class="num">69.0%</span> vs <span class="num">13.8%</span> for a tuned SPSA/MeZO-style
-        zeroth-order optimiser and <span class="num">10.0%</span> for random search; a tuned separable CMA-ES
-        is on par at a 0.1% budget but clearly worse at 5% (92.6% vs 96.4% on random damage).
-        Tuned global fine-tuning (with backprop) reaches <span class="num">87.1%</span> on that same lesion.
-        At a 0.1% budget, once fine-tuning is tuned for the same lesion family, the paired differences
-        EMIR − fine-tuning are within ±0.4 points (4 of 6 conditions are ties).
-      </p>
-    </li>
-    <li>
-      <h3>5. Many different repairs, one function</h3>
-      <p>
-        Six EMIR runs on the same damaged network share only about half of the
-        parameters they modify (Jaccard <span class="num">0.47</span>), yet disagree on only
-        <span class="num">1.4%</span> of test predictions (CKA ≈ 0.99).
-      </p>
-    </li>
-    <li>
-      <h3>6. What makes EMIR work is not the genetic algorithm</h3>
-      <p>
-        Removing crossover, self-adaptation or <em>all</em> genetic variation changes nothing
-        measurable; removing the forward-only sensitivity refresh costs up to 46 points on
-        targeted damage. EMIR v2 is best described as forward-only gradient estimation plus
-        multi-objective elitist selection.
-      </p>
-    </li>
-  </ol>
+    <div class="cards">
+      <article class="card answer">
+        <h3><span class="en">The short, honest answer</span><span class="fr">La réponse courte et honnête</span></h3>
+        <p class="en">
+          At equal compute, <b>EMIR does not beat properly tuned gradient fine-tuning</b>:
+          it ties on diffuse damage and is behind on targeted damage. It is, however,
+          <b>the strongest gradient-free (black-box) repair method we tested</b>, clearly
+          ahead of SPSA, CMA-ES and random search on targeted damage. The more
+          interesting results are about repair itself: with a tiny budget, rerouting
+          around damage beats restoring the original weights; repairs do not transfer
+          between lesions; and repaired networks are fragile.
+        </p>
+        <p class="fr">
+          À calcul égal, <b>EMIR ne bat pas un fine-tuning par gradient correctement réglé</b> :
+          égalité sur les dommages diffus, retard sur les dommages ciblés. C’est en revanche
+          <b>la meilleure méthode de réparation sans gradient (boîte noire) testée</b>, nettement
+          devant SPSA, CMA-ES et la recherche aléatoire sur les dommages ciblés. Les résultats
+          les plus intéressants portent sur la réparation elle-même : avec un budget minuscule,
+          contourner le dommage bat la restauration des poids d’origine ; les réparations ne se
+          transfèrent pas d’une lésion à l’autre ; et les réseaux réparés sont fragiles.
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="idx">1</span>
+        <h3><span class="en">With a tiny budget, rerouting beats restoring the original weights</span><span class="fr">Avec un budget minuscule, réorganiser bat restaurer les poids d’origine</span></h3>
+        <p class="en">
+          Allowed to change only 109 parameters (0.1%), reorganising the surviving weights
+          (EMIR, no access to the original weights W0) beats putting back the 109 largest lost
+          weights with their exact original values: <span class="num">95.4% vs 89.9%</span>
+          after removing 30% of connections at random, and <span class="num">61.8% vs 21.2%</span>
+          after removing the 10% largest weights. With a larger budget (5%), restoration wins
+          (97.2% vs 96.4% and 94.3% vs 85.1%).
+        </p>
+        <p class="fr">
+          Avec seulement 109 paramètres modifiables (0,1 %), réorganiser les poids survivants
+          (EMIR, sans accès aux poids d’origine W0) bat la remise en place des 109 plus grands
+          poids perdus avec leurs valeurs exactes : <span class="num">95,4 % vs 89,9 %</span>
+          après le retrait de 30 % des connexions au hasard, et <span class="num">61,8 % vs 21,2 %</span>
+          après le retrait des 10 % plus grands poids. Avec un budget plus large (5 %), la
+          restauration l’emporte (97,2 % vs 96,4 % et 94,3 % vs 85,1 %).
+        </p>
+        <p class="en">Repairs without W0 do not move back towards W0, yet their internal representations stay closer to f0 (CKA 0.94–0.95 on random damage) than an independently trained network’s are (0.90).</p>
+        <p class="fr">Les réparations sans W0 ne se rapprochent pas de W0, mais leurs représentations internes restent plus proches de f0 (CKA 0,94–0,95 sur dommage aléatoire) que celles d’un réseau entraîné indépendamment (0,90).</p>
+        <div class="tag"><span class="en">Experiment A · 10 seeds</span><span class="fr">Expérience A · 10 graines</span></div>
+      </article>
+
+      <article class="card">
+        <span class="idx">2</span>
+        <h3><span class="en">Repaired networks are fragile</span><span class="fr">Les réseaux réparés sont fragiles</span></h3>
+        <p class="en">
+          A second random 10% lesion costs the intact network <span class="num">1.2 points</span>.
+          The same second lesion costs a 5% repair <span class="num">4–9 points</span> and a 0.1%
+          repair <span class="num">7–27 points</span> (EMIR 0.1%: 7.2 / 12.8; fine-tuning 0.1%:
+          16.2 / 27.1 on random / targeted first damage). Small repairs work, but they leave
+          the network with little margin.
+        </p>
+        <p class="fr">
+          Une seconde lésion aléatoire de 10 % coûte <span class="num">1,2 point</span> au réseau
+          intact. La même seconde lésion coûte <span class="num">4–9 points</span> à une réparation
+          à 5 % et <span class="num">7–27 points</span> à une réparation à 0,1 % (EMIR 0,1 % :
+          7,2 / 12,8 ; fine-tuning 0,1 % : 16,2 / 27,1 selon que le premier dommage est aléatoire
+          ou ciblé). Les petites réparations fonctionnent, mais laissent peu de marge au réseau.
+        </p>
+        <div class="tag"><span class="en">Experiment D · 10 seeds × 5 second lesions</span><span class="fr">Expérience D · 10 graines × 5 secondes lésions</span></div>
+      </article>
+
+      <article class="card">
+        <span class="idx">3</span>
+        <h3><span class="en">Repairs do not transfer between lesions</span><span class="fr">Les réparations ne se transfèrent pas d’une lésion à l’autre</span></h3>
+        <p class="en">
+          A repair found for one lesion, applied unchanged to a different lesion of the same
+          network, does not help: for two random 30% lesions, the unrepaired second lesion scores
+          <span class="num">88.4%</span>, with the first repair added <span class="num">86.1%</span>,
+          and repaired directly <span class="num">96.3%</span>. For targeted damage the borrowed
+          repair helps a little (16.3% → 26.8%) but is nowhere near a direct repair (83.5%).
+          Repairs are lesion-specific.
+        </p>
+        <p class="fr">
+          Une réparation trouvée pour une lésion, appliquée telle quelle à une autre lésion du
+          même réseau, n’aide pas : pour deux lésions aléatoires de 30 %, la seconde lésion non
+          réparée obtient <span class="num">88,4 %</span>, avec la première réparation ajoutée
+          <span class="num">86,1 %</span>, et réparée directement <span class="num">96,3 %</span>.
+          Sur dommage ciblé, la réparation empruntée aide un peu (16,3 % → 26,8 %) mais reste
+          très loin d’une réparation directe (83,5 %). Les réparations sont propres à chaque lésion.
+        </p>
+        <div class="tag"><span class="en">Experiment C · EMIR 5% · 10 seeds</span><span class="fr">Expérience C · EMIR 5 % · 10 graines</span></div>
+      </article>
+
+      <article class="card">
+        <span class="idx">4</span>
+        <h3><span class="en">EMIR is the strongest black-box method tested, not better than tuned fine-tuning</span><span class="fr">EMIR est la meilleure méthode boîte noire testée, pas meilleure qu’un fine-tuning réglé</span></h3>
+        <p class="en">
+          On the hardest damage (the 50% largest weights removed, 5% budget), EMIR v2-lean reaches
+          <span class="num">69.0%</span> vs <span class="num">13.8%</span> for a tuned SPSA/MeZO-style
+          zeroth-order optimiser and <span class="num">10.0%</span> for random search; a tuned separable
+          CMA-ES is on par at a 0.1% budget but clearly worse at 5% (92.6% vs 96.4% on random damage).
+          Tuned global fine-tuning (with backprop) reaches <span class="num">87.1%</span> on that same lesion.
+          At a 0.1% budget, once fine-tuning is tuned for the same lesion family, the paired differences
+          EMIR − fine-tuning are within ±0.4 points (4 of 6 conditions are ties).
+        </p>
+        <p class="fr">
+          Sur le dommage le plus dur (les 50 % plus grands poids retirés, budget 5 %), EMIR v2-lean
+          atteint <span class="num">69,0 %</span> contre <span class="num">13,8 %</span> pour un
+          optimiseur d’ordre zéro de type SPSA/MeZO réglé et <span class="num">10,0 %</span> pour la
+          recherche aléatoire ; un CMA-ES séparable réglé fait jeu égal à 0,1 % mais nettement moins bien
+          à 5 % (92,6 % vs 96,4 % sur dommage aléatoire). Le fine-tuning global réglé (avec
+          rétropropagation) atteint <span class="num">87,1 %</span> sur la même lésion. À 0,1 %, une fois
+          le fine-tuning réglé pour la même famille de lésions, les différences appariées
+          EMIR − fine-tuning restent dans ±0,4 point (4 conditions sur 6 sont des égalités).
+        </p>
+        <div class="tag"><span class="en">30 seeds · same damaged networks and repair data</span><span class="fr">30 graines · mêmes réseaux endommagés et données de réparation</span></div>
+      </article>
+
+      <article class="card">
+        <span class="idx">5</span>
+        <h3><span class="en">Many different repairs, one function</span><span class="fr">Plusieurs réparations différentes, une seule fonction</span></h3>
+        <p class="en">
+          Six EMIR runs on the same damaged network share only about half of the parameters
+          they modify (Jaccard <span class="num">0.47</span>), yet disagree on only
+          <span class="num">1.4%</span> of test predictions (CKA ≈ 0.99).
+        </p>
+        <p class="fr">
+          Six exécutions d’EMIR sur le même réseau endommagé ne partagent qu’environ la moitié des
+          paramètres qu’elles modifient (Jaccard <span class="num">0,47</span>), mais ne divergent que
+          sur <span class="num">1,4 %</span> des prédictions de test (CKA ≈ 0,99).
+        </p>
+        <div class="tag"><span class="en">Experiment B · 10 seeds</span><span class="fr">Expérience B · 10 graines</span></div>
+      </article>
+
+      <article class="card">
+        <span class="idx">6</span>
+        <h3><span class="en">What makes EMIR work is not the genetic algorithm</span><span class="fr">Ce qui fait marcher EMIR, ce n’est pas l’algorithme génétique</span></h3>
+        <p class="en">
+          Removing crossover, self-adaptation or <em>all</em> genetic variation changes nothing
+          measurable; removing the forward-only sensitivity refresh costs up to 46 points on
+          targeted damage. EMIR v2 is best described as forward-only gradient estimation plus
+          multi-objective elitist selection.
+        </p>
+        <p class="fr">
+          Retirer le croisement, l’auto-adaptation ou <em>toute</em> variation génétique ne change
+          rien de mesurable ; retirer le rafraîchissement de la sensibilité (estimée en passe avant)
+          coûte jusqu’à 46 points sur les dommages ciblés. EMIR v2 se décrit mieux comme une
+          estimation de gradient par passes avant plus une sélection élitiste multi-objectif.
+        </p>
+        <div class="tag"><span class="en">Ablations · 10 seeds</span><span class="fr">Ablations · 10 graines</span></div>
+      </article>
+    </div>
+  </div>
 </section>
 
 <!-- ================= TABLE ================= -->
-<section id="table">
-  <h2>Summary table</h2>
-  <p>
-    Test accuracy (%) after repair, budget 5% of the parameters, 3,000 repair-set passes,
-    mean over 30 seeds (same damaged networks and repair images in every column).
-    Black-box methods only see the network's outputs; global fine-tuning uses backprop.
-  </p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Lesion</th><th>Damaged</th>
-          <th>EMIR v2-lean</th><th>SPSA</th><th>Random search</th><th>EMIR v1 (GA)</th>
-          <th>Global FT (backprop)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Random 30%</td><td class="ref">86.5</td><td class="best">96.5</td><td>95.8</td><td>89.1</td><td>93.0</td><td>96.3</td></tr>
-        <tr><td>Random 50%</td><td class="ref">61.2</td><td class="best">94.4</td><td>93.1</td><td>64.6</td><td>77.8</td><td>94.5</td></tr>
-        <tr><td>Neurons 30%</td><td class="ref">90.5</td><td class="best">96.2</td><td>95.7</td><td>91.5</td><td>94.4</td><td>96.5</td></tr>
-        <tr><td>Largest |w| 10%</td><td class="ref">17.3</td><td class="best">87.2</td><td>82.1</td><td>23.7</td><td>29.7</td><td>90.2</td></tr>
-        <tr><td>Largest |w| 30%</td><td class="ref">10.0</td><td class="best">81.9</td><td>49.3</td><td>10.9</td><td>12.2</td><td>87.3</td></tr>
-        <tr><td>Largest |w| 50%</td><td class="ref">9.9</td><td class="best">69.0</td><td>13.8</td><td>10.0</td><td>10.9</td><td>87.1</td></tr>
-        <tr><td>Saliency 10%</td><td class="ref">15.7</td><td class="best">87.9</td><td>77.6</td><td>19.8</td><td>25.1</td><td>90.5</td></tr>
-        <tr><td>Saliency 30%</td><td class="ref">9.4</td><td class="best">70.9</td><td>48.3</td><td>11.7</td><td>13.6</td><td>78.8</td></tr>
-        <tr><td>Saliency 50%</td><td class="ref">10.1</td><td class="best">46.1</td><td>32.8</td><td>11.4</td><td>13.7</td><td>58.6</td></tr>
-      </tbody>
-    </table>
+<section id="table" class="band alt">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow"><span class="en">Summary</span><span class="fr">Synthèse</span></div>
+      <h2><span class="en">Summary table</span><span class="fr">Tableau récapitulatif</span></h2>
+      <p class="en">Test accuracy (%) after repair, budget 5% of the parameters, 3,000 repair-set passes, mean over 30 seeds (same damaged networks and repair images in every column). Black-box methods only see the network’s outputs; global fine-tuning uses backprop.</p>
+      <p class="fr">Précision de test (%) après réparation, budget de 5 % des paramètres, 3 000 passes, moyenne sur 30 graines (mêmes réseaux endommagés et mêmes images de réparation dans chaque colonne). Les méthodes boîte noire ne voient que les sorties du réseau ; le fine-tuning global utilise la rétropropagation.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><span class="en">Lesion</span><span class="fr">Lésion</span></th>
+            <th class="ref"><span class="en">Damaged</span><span class="fr">Endommagé</span></th>
+            <th class="sep">EMIR v2-lean<span class="sub"><span class="en">black-box</span><span class="fr">boîte noire</span></span></th>
+            <th>SPSA<span class="sub"><span class="en">black-box</span><span class="fr">boîte noire</span></span></th>
+            <th><span class="en">Random search</span><span class="fr">Recherche aléatoire</span><span class="sub"><span class="en">black-box</span><span class="fr">boîte noire</span></span></th>
+            <th>EMIR v1 (GA)<span class="sub"><span class="en">black-box</span><span class="fr">boîte noire</span></span></th>
+            <th class="sep"><span class="en">Global FT</span><span class="fr">FT global</span><span class="sub">backprop</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="en">Random 30%</span><span class="fr">Aléatoire 30 %</span></td><td class="ref">86.5</td><td class="sep best">96.5</td><td>95.8</td><td>89.1</td><td>93.0</td><td class="sep">96.3</td></tr>
+          <tr><td><span class="en">Random 50%</span><span class="fr">Aléatoire 50 %</span></td><td class="ref">61.2</td><td class="sep best">94.4</td><td>93.1</td><td>64.6</td><td>77.8</td><td class="sep">94.5</td></tr>
+          <tr><td><span class="en">Neurons 30%</span><span class="fr">Neurones 30 %</span></td><td class="ref">90.5</td><td class="sep best">96.2</td><td>95.7</td><td>91.5</td><td>94.4</td><td class="sep">96.5</td></tr>
+          <tr><td><span class="en">Largest |w| 10%</span><span class="fr">Plus grands |w| 10 %</span></td><td class="ref">17.3</td><td class="sep best">87.2</td><td>82.1</td><td>23.7</td><td>29.7</td><td class="sep">90.2</td></tr>
+          <tr><td><span class="en">Largest |w| 30%</span><span class="fr">Plus grands |w| 30 %</span></td><td class="ref">10.0</td><td class="sep best">81.9</td><td>49.3</td><td>10.9</td><td>12.2</td><td class="sep">87.3</td></tr>
+          <tr><td><span class="en">Largest |w| 50%</span><span class="fr">Plus grands |w| 50 %</span></td><td class="ref">9.9</td><td class="sep best">69.0</td><td>13.8</td><td>10.0</td><td>10.9</td><td class="sep">87.1</td></tr>
+          <tr><td><span class="en">Saliency 10%</span><span class="fr">Saillance 10 %</span></td><td class="ref">15.7</td><td class="sep best">87.9</td><td>77.6</td><td>19.8</td><td>25.1</td><td class="sep">90.5</td></tr>
+          <tr><td><span class="en">Saliency 30%</span><span class="fr">Saillance 30 %</span></td><td class="ref">9.4</td><td class="sep best">70.9</td><td>48.3</td><td>11.7</td><td>13.6</td><td class="sep">78.8</td></tr>
+          <tr><td><span class="en">Saliency 50%</span><span class="fr">Saillance 50 %</span></td><td class="ref">10.1</td><td class="sep best">46.1</td><td>32.8</td><td>11.4</td><td>13.7</td><td class="sep">58.6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption en">
+      Bold = best black-box mean in the row (not a significance test). The intact network scores 97.6%.
+      Global fine-tuning is shown for reference: it is at or above EMIR in every row except random 30%,
+      where the two tie. Full table with 95% CIs, all 12 lesions and the 0.1% budget:
+      <a href="https://github.com/Lawl1et-1/reroute/blob/master/results/emir_v2/headline.md">results/emir_v2/headline.md</a>.
+    </p>
+    <p class="caption fr">
+      Gras = meilleure moyenne boîte noire de la ligne (pas un test de significativité). Le réseau intact
+      obtient 97,6 %. Le fine-tuning global est donné comme référence : il est au niveau d’EMIR ou au-dessus
+      sur toutes les lignes sauf aléatoire 30 %, où les deux sont à égalité. Tableau complet avec IC 95 %,
+      les 12 lésions et le budget de 0,1 % :
+      <a href="https://github.com/Lawl1et-1/reroute/blob/master/results/emir_v2/headline.md">results/emir_v2/headline.md</a>.
+    </p>
   </div>
-  <p class="caption">
-    Bold = best black-box mean in the row (not a significance test). The intact network scores 97.6%.
-    Global fine-tuning is shown for reference: it is at or above EMIR in every row except random 30%,
-    where the two tie. Full table with 95% CIs, all 12 lesions and the 0.1% budget:
-    <a href="https://github.com/Lawl1et-1/reroute/blob/master/results/emir_v2/headline.md">results/emir_v2/headline.md</a>.
-  </p>
 </section>
 
 <!-- ================= FIGURES ================= -->
-<section id="figures" class="wide">
-  <div class="prose">
-    <h2>Figures</h2>
-    <p class="small muted">Shaded bands and error bars are 95% confidence intervals over seeds. Click or tap a figure for the full-resolution version.</p>
+<section id="figures" class="band">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow"><span class="en">Evidence</span><span class="fr">Données</span></div>
+      <h2><span class="en">Figures</span><span class="fr">Figures</span></h2>
+      <p class="en">Shaded bands and error bars are 95% confidence intervals over seeds. Click or tap a figure to zoom; figure text is in English.</p>
+      <p class="fr">Les bandes et barres d’erreur sont des intervalles de confiance à 95 % sur les graines. Cliquez ou touchez une figure pour l’agrandir ; le texte des figures est en anglais.</p>
+    </div>
+
+    <div class="figs">
+
+      <figure class="fig side">
+        <button class="zoom" type="button" data-full="img/full/fig11_restoration.webp" data-png="fig11_restoration">
+          <img src="img/fig11_restoration.webp" width="1600" height="897" loading="lazy" alt="Experiment A: accuracy vs number of modified parameters for restoration and reorganisation, and representation similarity vs distance to the original weights." data-alt-fr="Expérience A : précision en fonction du nombre de paramètres modifiés pour la restauration et la réorganisation, et similarité des représentations en fonction de la distance aux poids d’origine.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Restoration vs reorganisation (Experiment A)</span><span class="fr">Restauration vs réorganisation (expérience A)</span></h3>
+          <p class="en">Top: test accuracy (y) vs number of modified parameters (x, log scale) for three lesions. Pink = put back the largest lost weights (needs W0); green = EMIR reorganising surviving weights (no W0); orange = EMIR allowed to use W0. On the left of each panel (≈100 parameters) reorganisation is far ahead; at 5,000+ parameters restoration catches up and wins.</p>
+          <p class="fr">En haut : précision de test (y) en fonction du nombre de paramètres modifiés (x, échelle log) pour trois lésions. Rose = remettre les plus grands poids perdus (nécessite W0) ; vert = EMIR réorganise les poids survivants (sans W0) ; orange = EMIR autorisé à utiliser W0. À gauche de chaque panneau (≈100 paramètres), la réorganisation est loin devant ; à partir de 5 000 paramètres, la restauration rattrape puis gagne.</p>
+          <p class="en">Bottom: similarity of the hidden representation to f0 (linear CKA, y) vs distance of the weights to W0 (x); the dotted line is the similarity between two independently trained networks. 10 seeds.</p>
+          <p class="fr">En bas : similarité de la représentation cachée avec f0 (CKA linéaire, y) en fonction de la distance des poids à W0 (x) ; la ligne pointillée est la similarité entre deux réseaux entraînés indépendamment. 10 graines.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig14_bcd.webp" data-png="fig14_bcd">
+          <img src="img/fig14_bcd.webp" width="1600" height="427" loading="lazy" alt="Experiments B, C and D: overlap between repairs, transfer of repairs to unseen lesions, and accuracy drop after a second lesion." data-alt-fr="Expériences B, C et D : recouvrement entre réparations, transfert des réparations à des lésions inédites et perte de précision après une seconde lésion.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Experiments B, C, D</span><span class="fr">Expériences B, C, D</span></h3>
+          <p class="en">Left (B): each point is a pair of repairs of the same damaged network; x = overlap of the parameters they changed (Jaccard), y = how often they disagree on test images. EMIR repairs overlap ~50% and agree closely; random-subset fine-tuning shares nothing.</p>
+          <p class="fr">Gauche (B) : chaque point est une paire de réparations du même réseau endommagé ; x = recouvrement des paramètres modifiés (Jaccard), y = fréquence de désaccord sur les images de test. Les réparations EMIR se recouvrent à ~50 % et s’accordent étroitement ; le fine-tuning d’un sous-ensemble aléatoire ne partage rien.</p>
+          <p class="en">Middle (C): accuracy on a new lesion B without repair (light), with the repair found for lesion A (medium) and repaired directly (dark); the borrowed repair barely helps. Right (D): accuracy lost (y, points) when a second random 10% lesion hits each network (x); f0 loses ~1 point, small repairs lose much more.</p>
+          <p class="fr">Milieu (C) : précision sur une nouvelle lésion B sans réparation (clair), avec la réparation trouvée pour la lésion A (moyen) et réparée directement (foncé) ; la réparation empruntée n’aide presque pas. Droite (D) : précision perdue (y, points) quand une seconde lésion aléatoire de 10 % touche chaque réseau (x) ; f0 perd ~1 point, les petites réparations bien plus.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig7_v2_vs_severity.webp" data-png="fig7_v2_vs_severity">
+          <img src="img/fig7_v2_vs_severity.webp" width="1600" height="450" loading="lazy" alt="EMIR v2 vs tuned baselines: test accuracy vs lesion severity for four lesion types." data-alt-fr="EMIR v2 vs références réglées : précision de test en fonction de la sévérité de la lésion pour quatre types de lésions.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Repair vs damage severity at matched compute</span><span class="fr">Réparation selon la sévérité du dommage, à calcul égal</span></h3>
+          <p class="en">Test accuracy after repair (y) vs fraction of the network removed (x) for four kinds of damage; 30 seeds, 3,000 passes. Solid = 5% budget, dashed = 0.1%. On random and neuron damage all good methods sit near the intact network (dashed black line).</p>
+          <p class="fr">Précision de test après réparation (y) en fonction de la fraction du réseau retirée (x) pour quatre types de dommages ; 30 graines, 3 000 passes. Trait plein = budget 5 %, tirets = 0,1 %. Sur dommage aléatoire ou de neurones, toutes les bonnes méthodes sont proches du réseau intact (tirets noirs).</p>
+          <p class="en">On targeted damage (largest or most salient weights) tuned fine-tuning (blue squares) stays highest, EMIR v2-lean (teal) is next, and random search (orange) and EMIR v1 (dotted) barely move off the damaged level (grey).</p>
+          <p class="fr">Sur dommage ciblé (poids les plus grands ou les plus saillants), le fine-tuning réglé (carrés bleus) reste le plus haut, EMIR v2-lean (turquoise) suit, et la recherche aléatoire (orange) et EMIR v1 (pointillés) bougent à peine du niveau endommagé (gris).</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig side flip">
+        <button class="zoom" type="button" data-full="img/full/fig16_scaling_all.webp" data-png="fig16_scaling_all">
+          <img src="img/fig16_scaling_all.webp" width="1600" height="777" loading="lazy" alt="Compute scaling: test accuracy vs compute in repair-set passes for all methods." data-alt-fr="Passage à l’échelle du calcul : précision de test en fonction du calcul (passes sur le jeu de réparation) pour toutes les méthodes.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Compute scaling</span><span class="fr">Passage à l’échelle du calcul</span></h3>
+          <p class="en">Test accuracy at a 5% budget (y) vs compute in repair-set forward passes (x, log scale; a backprop step counts as 3). Tuned fine-tuning (solid blue) is already at its plateau at 300–3,000 passes.</p>
+          <p class="fr">Précision de test à budget 5 % (y) en fonction du calcul en passes avant sur le jeu de réparation (x, échelle log ; une étape de rétropropagation compte pour 3). Le fine-tuning réglé (bleu plein) atteint déjà son plateau à 300–3 000 passes.</p>
+          <p class="en">EMIR v2 (solid green) catches up only at 30,000 passes, i.e. with 10–100× more compute; EMIR v1 and random search stay far below on targeted damage. 10 seeds.</p>
+          <p class="fr">EMIR v2 (vert plein) ne rattrape qu’à 30 000 passes, soit avec 10 à 100× plus de calcul ; EMIR v1 et la recherche aléatoire restent loin derrière sur dommage ciblé. 10 graines.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig8_v2_cost.webp" data-png="fig8_v2_cost">
+          <img src="img/fig8_v2_cost.webp" width="1600" height="450" loading="lazy" alt="Cost vs accuracy: test accuracy vs number of modified parameters for EMIR and fine-tuning." data-alt-fr="Coût vs précision : précision de test en fonction du nombre de paramètres modifiés pour EMIR et le fine-tuning.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">How many changes does a repair need?</span><span class="fr">Combien de modifications faut-il pour réparer ?</span></h3>
+          <p class="en">Test accuracy (y) vs number of parameters actually modified (x, log scale; budgets 0.1, 1, 5, 10%). Diffuse damage (left two panels) is mostly repaired with ~100–1,000 changes; targeted damage (right two) needs thousands.</p>
+          <p class="fr">Précision de test (y) en fonction du nombre de paramètres réellement modifiés (x, échelle log ; budgets 0,1, 1, 5, 10 %). Le dommage diffus (deux panneaux de gauche) se répare en grande partie avec ~100–1 000 modifications ; le dommage ciblé (deux de droite) en demande des milliers.</p>
+          <p class="en">EMIR v2 and fine-tuning are close at 3k passes; with only 300 passes EMIR (dotted) is far behind.</p>
+          <p class="fr">EMIR v2 et le fine-tuning sont proches à 3 000 passes ; avec seulement 300 passes, EMIR (pointillés) est loin derrière.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig15_tiny_budget_repair_size.webp" data-png="fig15_tiny_budget_repair_size">
+          <img src="img/fig15_tiny_budget_repair_size.webp" width="1600" height="304" loading="lazy" alt="Tiny budgets and repair-set size: accuracy vs modified parameters and vs number of repair images." data-alt-fr="Budgets minuscules et taille du jeu de réparation : précision en fonction des paramètres modifiés et du nombre d’images de réparation.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Tiny budgets and repair-set size</span><span class="fr">Budgets minuscules et taille du jeu de réparation</span></h3>
+          <p class="en">Left four panels: accuracy (y) vs 11–109 modified parameters (x, log). EMIR v2-lean is slightly ahead of fine-tuning on diffuse damage here, but that fine-tuning was tuned on all lesion types; tuned for diffuse lesions specifically the gap disappears (paired differences within ±0.4 points).</p>
+          <p class="fr">Quatre panneaux de gauche : précision (y) en fonction de 11 à 109 paramètres modifiés (x, log). EMIR v2-lean est légèrement devant le fine-tuning sur dommage diffus, mais ce fine-tuning était réglé sur tous les types de lésions ; réglé spécifiquement pour les lésions diffuses, l’écart disparaît (différences appariées dans ±0,4 point).</p>
+          <p class="en">Right two panels: accuracy vs number of repair images (250 / 1,000 / 4,000). With its validation-chosen learning rate (blue), fine-tuning matches EMIR on random damage at every size and leads on targeted damage; the grey line shows the earlier, too-large learning rate that first made EMIR look better.</p>
+          <p class="fr">Deux panneaux de droite : précision en fonction du nombre d’images de réparation (250 / 1 000 / 4 000). Avec son taux d’apprentissage choisi sur la validation (bleu), le fine-tuning égale EMIR sur dommage aléatoire à toutes les tailles et le devance sur dommage ciblé ; la ligne grise montre l’ancien taux, trop grand, qui faisait d’abord paraître EMIR meilleur.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig side">
+        <button class="zoom" type="button" data-full="img/full/fig12_ablations.webp" data-png="fig12_ablations">
+          <img src="img/fig12_ablations.webp" width="1600" height="578" loading="lazy" alt="Ablations of EMIR v2: test accuracy for each removed or added component." data-alt-fr="Ablations d’EMIR v2 : précision de test pour chaque composant retiré ou ajouté.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Ablations</span><span class="fr">Ablations</span></h3>
+          <p class="en">Test accuracy (x) of EMIR v2 with one component changed (rows; green = full method, grey = one change, blue = gradient baselines), 5% budget, 10 seeds.</p>
+          <p class="fr">Précision de test (x) d’EMIR v2 avec un composant modifié (lignes ; vert = méthode complète, gris = une modification, bleu = références par gradient), budget 5 %, 10 graines.</p>
+          <p class="en">Removing the sensitivity guidance or its refresh is catastrophic on targeted damage; removing crossover, self-adaptation or all genetic variation changes nothing.</p>
+          <p class="fr">Retirer le guidage par sensibilité ou son rafraîchissement est catastrophique sur dommage ciblé ; retirer le croisement, l’auto-adaptation ou toute variation génétique ne change rien.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig13_generalization.webp" data-png="fig13_generalization">
+          <img src="img/fig13_generalization.webp" width="1600" height="410" loading="lazy" alt="Generalisation to Fashion-MNIST and a wider MLP: test accuracy per method and lesion." data-alt-fr="Généralisation à Fashion-MNIST et à un MLP plus large : précision de test par méthode et par lésion.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Generalisation</span><span class="fr">Généralisation</span></h3>
+          <p class="en">Test accuracy (y) per lesion (x) on MNIST, Fashion-MNIST and a wider 784-256-128-64-10 MLP; black ticks = damaged network, dashed line = intact.</p>
+          <p class="fr">Précision de test (y) par lésion (x) sur MNIST, Fashion-MNIST et un MLP plus large 784-256-128-64-10 ; traits noirs = réseau endommagé, tirets = intact.</p>
+          <p class="en">Same pattern everywhere: ties on diffuse damage, fine-tuning (dark blue) ahead on targeted damage, with a larger gap on the wider network. EMIR hyper-parameters were transferred from MNIST, not re-tuned. 10 seeds each.</p>
+          <p class="fr">Même tendance partout : égalité sur dommage diffus, fine-tuning (bleu foncé) devant sur dommage ciblé, avec un écart plus grand sur le réseau plus large. Les hyper-paramètres d’EMIR ont été repris de MNIST, pas re-réglés. 10 graines chacun.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig">
+        <button class="zoom" type="button" data-full="img/full/fig9_pareto_fronts.webp" data-png="fig9_pareto_fronts">
+          <img src="img/fig9_pareto_fronts.webp" width="1600" height="360" loading="lazy" alt="Final NSGA-II Pareto fronts of EMIR: repair-set loss vs number of modified parameters." data-alt-fr="Fronts de Pareto NSGA-II finaux d’EMIR : perte sur le jeu de réparation en fonction du nombre de paramètres modifiés.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Pareto fronts</span><span class="fr">Fronts de Pareto</span></h3>
+          <p class="en">Each line is EMIR’s final set of non-dominated repairs for one seed: repair-set loss (y, lower is better) vs number of modified parameters (x, log). The loss keeps falling all the way to the budget, so “minimal” repairs are much worse than near-budget ones.</p>
+          <p class="fr">Chaque ligne est l’ensemble final de réparations non dominées d’EMIR pour une graine : perte sur le jeu de réparation (y, plus bas = mieux) en fonction du nombre de paramètres modifiés (x, log). La perte continue de baisser jusqu’au budget, donc les réparations « minimales » sont bien moins bonnes que celles proches du budget.</p>
+          <p class="en">Right: with a third objective (KL divergence from f0’s outputs on the repair images), that objective is almost perfectly correlated with the loss, which is why it adds nothing.</p>
+          <p class="fr">Droite : avec un troisième objectif (divergence KL par rapport aux sorties de f0 sur les images de réparation), cet objectif est presque parfaitement corrélé à la perte, ce qui explique qu’il n’apporte rien.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig side flip">
+        <button class="zoom" type="button" data-full="img/full/fig10_repair_path.webp" data-png="fig10_repair_path">
+          <img src="img/fig10_repair_path.webp" width="1600" height="553" loading="lazy" alt="Repair path: best repair-set loss vs compute spent, and the Pareto front at two generations." data-alt-fr="Trajectoire de réparation : meilleure perte en fonction du calcul dépensé, et front de Pareto à deux générations.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">Repair path</span><span class="fr">Trajectoire de réparation</span></h3>
+          <p class="en">Left: best repair-set loss (y, log) vs compute spent (x) during an EMIR run, mean over 30 seeds; targeted damage starts ~10× higher and is still improving at the end of the budget.</p>
+          <p class="fr">Gauche : meilleure perte sur le jeu de réparation (y, log) en fonction du calcul dépensé (x) pendant une exécution d’EMIR, moyenne sur 30 graines ; le dommage ciblé part ~10× plus haut et s’améliore encore à la fin du budget.</p>
+          <p class="en">Right: the front of one run at generation 0 and generation 10.</p>
+          <p class="fr">Droite : le front d’une exécution à la génération 0 et à la génération 10.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fig side">
+        <button class="zoom" type="button" data-full="img/full/fig1_recovery_vs_severity.webp" data-png="fig1_recovery_vs_severity">
+          <img src="img/fig1_recovery_vs_severity.webp" width="1600" height="1012" loading="lazy" alt="First baseline sweep: recovery vs severity for all baselines at three budgets." data-alt-fr="Premier balayage des références : récupération en fonction de la sévérité pour toutes les références à trois budgets.">
+          <span class="hint"><span class="en">Zoom</span><span class="fr">Agrandir</span></span>
+        </button>
+        <figcaption>
+          <h3><span class="en">First baseline sweep</span><span class="fr">Premier balayage des références</span></h3>
+          <p class="en">Test accuracy (y) vs lesion severity (x) for the gradient baselines, random search and retraining from scratch, at budgets of 1%, 10% and unconstrained (rows); 30 seeds, 300 passes. Diffuse damage is cheap to repair; targeted damage sends the network to chance and needs many well-chosen changes.</p>
+          <p class="fr">Précision de test (y) en fonction de la sévérité de la lésion (x) pour les références par gradient, la recherche aléatoire et le ré-entraînement depuis zéro, à des budgets de 1 %, 10 % et sans contrainte (lignes) ; 30 graines, 300 passes. Le dommage diffus se répare à peu de frais ; le dommage ciblé ramène le réseau au hasard et demande beaucoup de modifications bien choisies.</p>
+          <p class="en">Retraining from scratch (pink, dotted) changes every weight: on diffuse damage it stays below a good repair, on targeted damage it beats the budget-limited repairs at this compute. This sweep used an untuned fine-tuning learning rate; all later comparisons use tuned baselines.</p>
+          <p class="fr">Le ré-entraînement depuis zéro (rose, pointillés) modifie tous les poids : sur dommage diffus il reste sous une bonne réparation, sur dommage ciblé il bat les réparations à budget limité à ce niveau de calcul. Ce balayage utilisait un taux d’apprentissage non réglé ; toutes les comparaisons suivantes utilisent des références réglées.</p>
+        </figcaption>
+      </figure>
+
+    </div>
   </div>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig11_restoration.png">
-      <img src="img/fig11_restoration.webp" width="1600" height="897" loading="lazy" alt="Experiment A: accuracy vs number of modified parameters for restoration and reorganisation, and representation similarity to the original network vs distance to the original weights.">
-    </a>
-    <figcaption><b>Restoration vs reorganisation (Experiment A).</b> Top: test accuracy (y) vs number of modified parameters (x, log scale) for three lesions. Pink = put back the largest lost weights (needs W0); green = EMIR reorganising surviving weights (no W0); orange = EMIR allowed to use W0. On the left of each panel (≈100 parameters) reorganisation is far ahead; at 5,000+ parameters restoration catches up and wins. Bottom: similarity of the hidden representation to f0 (linear CKA, y) vs distance of the weights to W0 (x); the dotted line is the similarity between two independently trained networks. 10 seeds.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig14_bcd.png">
-      <img src="img/fig14_bcd.webp" width="1600" height="427" loading="lazy" alt="Experiments B, C and D: overlap between repairs, transfer of repairs to unseen lesions, and accuracy drop after a second lesion.">
-    </a>
-    <figcaption><b>Experiments B, C, D.</b> Left (B): each point is a pair of repairs of the same damaged network; x = overlap of the parameters they changed (Jaccard), y = how often they disagree on test images. EMIR repairs overlap ~50% and agree closely; random-subset fine-tuning shares nothing. Middle (C): accuracy on a new lesion B without repair (light), with the repair found for lesion A (medium) and repaired directly (dark); the borrowed repair barely helps. Right (D): accuracy lost (y, points) when a second random 10% lesion hits each network (x); f0 loses ~1 point, small repairs lose much more.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig7_v2_vs_severity.png">
-      <img src="img/fig7_v2_vs_severity.webp" width="1600" height="450" loading="lazy" alt="EMIR v2 vs tuned baselines: test accuracy vs lesion severity for four lesion types.">
-    </a>
-    <figcaption><b>Repair vs damage severity at matched compute.</b> Test accuracy after repair (y) vs fraction of the network removed (x) for four kinds of damage; 30 seeds, 3,000 passes. Solid = 5% budget, dashed = 0.1%. On random and neuron damage all good methods sit near the intact network (dashed black line). On targeted damage (largest or most salient weights) tuned fine-tuning (blue squares) stays highest, EMIR v2-lean (teal) is next, and random search (orange) and EMIR v1 (dotted) barely move off the damaged level (grey).</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig8_v2_cost.png">
-      <img src="img/fig8_v2_cost.webp" width="1600" height="450" loading="lazy" alt="Cost vs accuracy: test accuracy vs number of modified parameters for EMIR and fine-tuning.">
-    </a>
-    <figcaption><b>How many changes does a repair need?</b> Test accuracy (y) vs number of parameters actually modified (x, log scale; budgets 0.1, 1, 5, 10%). Diffuse damage (left two panels) is mostly repaired with ~100–1,000 changes; targeted damage (right two) needs thousands. EMIR v2 and fine-tuning are close at 3k passes; with only 300 passes EMIR (dotted) is far behind.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig16_scaling_all.png">
-      <img src="img/fig16_scaling_all.webp" width="1600" height="777" loading="lazy" alt="Compute scaling: test accuracy vs compute in repair-set passes for all methods.">
-    </a>
-    <figcaption><b>Compute scaling.</b> Test accuracy at a 5% budget (y) vs compute in repair-set forward passes (x, log scale; a backprop step counts as 3). Tuned fine-tuning (solid blue) is already at its plateau at 300–3,000 passes. EMIR v2 (solid green) catches up only at 30,000 passes, i.e. with 10–100× more compute; EMIR v1 and random search stay far below on targeted damage. 10 seeds.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig15_tiny_budget_repair_size.png">
-      <img src="img/fig15_tiny_budget_repair_size.webp" width="1600" height="304" loading="lazy" alt="Tiny budgets and repair-set size: accuracy vs modified parameters and vs number of repair images.">
-    </a>
-    <figcaption><b>Tiny budgets and repair-set size.</b> Left four panels: accuracy (y) vs 11–109 modified parameters (x, log). EMIR v2-lean is slightly ahead of fine-tuning on diffuse damage here, but that fine-tuning was tuned on all lesion types; tuned for diffuse lesions specifically the gap disappears (paired differences within ±0.4 points). Right two panels: accuracy vs number of repair images (250 / 1,000 / 4,000). With its validation-chosen learning rate (blue), fine-tuning matches EMIR on random damage at every size and leads on targeted damage; the grey line shows the earlier, too-large learning rate that first made EMIR look better.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig12_ablations.png">
-      <img src="img/fig12_ablations.webp" width="1600" height="578" loading="lazy" alt="Ablations of EMIR v2: test accuracy for each removed or added component.">
-    </a>
-    <figcaption><b>Ablations.</b> Test accuracy (x) of EMIR v2 with one component changed (rows; green = full method, grey = one change, blue = gradient baselines), 5% budget, 10 seeds. Removing the sensitivity guidance or its refresh is catastrophic on targeted damage; removing crossover, self-adaptation or all genetic variation changes nothing.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig13_generalization.png">
-      <img src="img/fig13_generalization.webp" width="1600" height="410" loading="lazy" alt="Generalisation to Fashion-MNIST and a wider MLP: bar chart of test accuracy per method and lesion.">
-    </a>
-    <figcaption><b>Generalisation.</b> Test accuracy (y) per lesion (x) on MNIST, Fashion-MNIST and a wider 784-256-128-64-10 MLP; black ticks = damaged network, dashed line = intact. Same pattern everywhere: ties on diffuse damage, fine-tuning (dark blue) ahead on targeted damage, with a larger gap on the wider network. EMIR hyper-parameters were transferred from MNIST, not re-tuned. 10 seeds each.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig9_pareto_fronts.png">
-      <img src="img/fig9_pareto_fronts.webp" width="1600" height="360" loading="lazy" alt="Final NSGA-II Pareto fronts of EMIR: repair-set loss vs number of modified parameters.">
-    </a>
-    <figcaption><b>Pareto fronts.</b> Each line is EMIR's final set of non-dominated repairs for one seed: repair-set loss (y, lower is better) vs number of modified parameters (x, log). The loss keeps falling all the way to the budget, so "minimal" repairs are much worse than near-budget ones. Right: with a third objective (KL divergence from f0's outputs on the repair images), that objective is almost perfectly correlated with the loss, which is why it adds nothing.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig10_repair_path.png">
-      <img src="img/fig10_repair_path.webp" width="1600" height="553" loading="lazy" alt="Repair path: best repair-set loss vs compute spent, and the Pareto front at two generations.">
-    </a>
-    <figcaption><b>Repair path.</b> Left: best repair-set loss (y, log) vs compute spent (x) during an EMIR run, mean over 30 seeds; targeted damage starts ~10× higher and is still improving at the end of the budget. Right: the front of one run at generation 0 and generation 10.</figcaption>
-  </figure>
-
-  <figure>
-    <a class="img" href="https://github.com/Lawl1et-1/reroute/blob/master/results/figures/fig1_recovery_vs_severity.png">
-      <img src="img/fig1_recovery_vs_severity.webp" width="1600" height="1012" loading="lazy" alt="First baseline sweep: recovery vs severity for all baselines at three budgets.">
-    </a>
-    <figcaption><b>First baseline sweep.</b> Test accuracy (y) vs lesion severity (x) for the gradient baselines, random search and retraining from scratch, at budgets of 1%, 10% and unconstrained (rows); 30 seeds, 300 passes. Diffuse damage is cheap to repair; targeted damage sends the network to chance and needs many well-chosen changes. Retraining from scratch (pink, dotted) changes every weight: on diffuse damage it stays below a good repair, on targeted damage it beats the budget-limited repairs at this compute. This sweep used an untuned fine-tuning learning rate; all later comparisons use tuned baselines.</figcaption>
-  </figure>
 </section>
 
 <!-- ================= METHOD ================= -->
-<section id="method">
-  <h2>Method</h2>
+<section id="method" class="band alt">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow"><span class="en">How it was done</span><span class="fr">Comment c’est fait</span></div>
+      <h2><span class="en">Method</span><span class="fr">Méthode</span></h2>
+    </div>
 
-  <h3>Networks and damage</h3>
-  <p>
-    The reference network f0 is a 784-128-64-10 ReLU MLP (109,386 parameters) trained with
-    Adam on MNIST (50k train / 10k validation / 10k test). Every evaluation seed trains its
-    own f0, so confidence intervals include f0's variability. A <b>lesion</b> is a mask
-    (f0 is never modified): random weights, whole neurons of the first hidden layer, or
-    the largest weights ranked by magnitude |w| or by saliency |w·∂L/∂w|, at severities of
-    10%, 30% and 50%.
-  </p>
+    <div class="method-grid">
+      <article class="card">
+        <h3><span class="en">Networks and damage</span><span class="fr">Réseaux et dommages</span></h3>
+        <p class="en">
+          The reference network f0 is a 784-128-64-10 ReLU MLP (109,386 parameters) trained with
+          Adam on MNIST (50k train / 10k validation / 10k test). Every evaluation seed trains its
+          own f0, so confidence intervals include f0’s variability. A <b>lesion</b> is a mask
+          (f0 is never modified): random weights, whole neurons of the first hidden layer, or
+          the largest weights ranked by magnitude |w| or by saliency |w·∂L/∂w|, at severities of
+          10%, 30% and 50%.
+        </p>
+        <p class="fr">
+          Le réseau de référence f0 est un MLP ReLU 784-128-64-10 (109 386 paramètres) entraîné avec
+          Adam sur MNIST (50k entraînement / 10k validation / 10k test). Chaque graine d’évaluation
+          entraîne son propre f0, donc les intervalles de confiance incluent la variabilité de f0.
+          Une <b>lésion</b> est un masque (f0 n’est jamais modifié) : poids aléatoires, neurones
+          entiers de la première couche cachée, ou plus grands poids classés par magnitude |w| ou par
+          saillance |w·∂L/∂w|, à des sévérités de 10 %, 30 % et 50 %.
+        </p>
+      </article>
 
-  <h3>Repair methods</h3>
-  <ul>
-    <li><b>Gradient baselines (backprop):</b> global fine-tuning of the top-k parameters by
-      gradient magnitude, local fine-tuning of the damaged units, fine-tuning of k random
-      parameters, iterative hard thresholding, and retraining from scratch.</li>
-    <li><b>Black-box (forward passes only):</b> random search, separable CMA-ES, SPSA/MeZO-style
-      zeroth-order optimisation, and EMIR.</li>
-    <li><b>Restoration:</b> <code>restore_w0</code> puts back the k largest lost weights with
-      their original values (needs W0).</li>
-  </ul>
+      <article class="card">
+        <h3><span class="en">Repair methods</span><span class="fr">Méthodes de réparation</span></h3>
+        <ul class="en">
+          <li><b>Gradient baselines (backprop):</b> global fine-tuning of the top-k parameters by gradient magnitude, local fine-tuning of the damaged units, fine-tuning of k random parameters, iterative hard thresholding, and retraining from scratch.</li>
+          <li><b>Black-box (forward passes only):</b> random search, separable CMA-ES, SPSA/MeZO-style zeroth-order optimisation, and EMIR.</li>
+          <li><b>Restoration:</b> <code>restore_w0</code> puts back the k largest lost weights with their original values (needs W0).</li>
+        </ul>
+        <ul class="fr">
+          <li><b>Références par gradient (rétropropagation) :</b> fine-tuning global des k paramètres de plus grand gradient, fine-tuning local des unités endommagées, fine-tuning de k paramètres aléatoires, seuillage dur itératif, et ré-entraînement depuis zéro.</li>
+          <li><b>Boîte noire (passes avant uniquement) :</b> recherche aléatoire, CMA-ES séparable, optimisation d’ordre zéro de type SPSA/MeZO, et EMIR.</li>
+          <li><b>Restauration :</b> <code>restore_w0</code> remet les k plus grands poids perdus avec leurs valeurs d’origine (nécessite W0).</li>
+        </ul>
+      </article>
 
-  <h3>EMIR</h3>
-  <dl class="defs">
-    <dt>Genome</dt>
-    <dd>A sparse intervention: up to k genes, each (parameter index, additive change, on/off),
-      plus a self-adapted mutation step size.</dd>
-    <dt>Objectives (NSGA-II)</dt>
-    <dd>Minimise the cross-entropy on the repair images and the repair cost C_repair (the number
-      of modified parameters, plus costs for regrown connections when regrowth is allowed).
-      Optional third objective: KL divergence from f0's outputs (behaviour-informed mode) or
-      distance to W0 (restoration mode). Selection is NSGA-II (non-dominated sorting plus
-      crowding distance). The empty intervention is always kept, so a repair is never worse
-      on the repair set than the damaged network.</dd>
-    <dt>v1 vs v2</dt>
-    <dd>v1 is a pure genetic algorithm (crossover, perturbation, insertion, deletion). v2 adds a
-      forward-only sensitivity estimate: perturbing each unit's bias gives every unit's error
-      signal, which multiplied by the input activations gives a gradient estimate for every
-      weight (cosine &gt; 0.99 with backprop in tests). It is used to choose which parameters
-      to change and to inject guided candidates every generation. v2-lean is v2 with a
-      population of 8.</dd>
-    <dt>Compute accounting</dt>
-    <dd>Identical for every method: one forward pass over the repair set = 1 unit; a
-      forward + backward pass = 3; a population of P candidates = P; mini-batches are charged
-      in proportion. The forward-only sensitivity estimate costs about 2 × (number of units)
-      passes. A meter stops any method that exceeds its budget.</dd>
-  </dl>
+      <article class="card wide">
+        <h3>EMIR</h3>
+        <dl class="defs en">
+          <dt>Genome</dt>
+          <dd>A sparse intervention: up to k genes, each (parameter index, additive change, on/off), plus a self-adapted mutation step size.</dd>
+          <dt>Objectives (NSGA-II)</dt>
+          <dd>Minimise the cross-entropy on the repair images and the repair cost C_repair (the number of modified parameters, plus costs for regrown connections when regrowth is allowed). Optional third objective: KL divergence from f0’s outputs (behaviour-informed mode) or distance to W0 (restoration mode). Selection is NSGA-II (non-dominated sorting plus crowding distance). The empty intervention is always kept, so a repair is never worse on the repair set than the damaged network.</dd>
+          <dt>v1 vs v2</dt>
+          <dd>v1 is a pure genetic algorithm (crossover, perturbation, insertion, deletion). v2 adds a forward-only sensitivity estimate: perturbing each unit’s bias gives every unit’s error signal, which multiplied by the input activations gives a gradient estimate for every weight (cosine &gt; 0.99 with backprop in tests). It is used to choose which parameters to change and to inject guided candidates every generation. v2-lean is v2 with a population of 8.</dd>
+          <dt>Compute accounting</dt>
+          <dd>Identical for every method: one forward pass over the repair set = 1 unit; a forward + backward pass = 3; a population of P candidates = P; mini-batches are charged in proportion. The forward-only sensitivity estimate costs about 2 × (number of units) passes. A meter stops any method that exceeds its budget.</dd>
+        </dl>
+        <dl class="defs fr">
+          <dt>Génome</dt>
+          <dd>Une intervention creuse : jusqu’à k gènes, chacun (indice du paramètre, modification additive, actif/inactif), plus un pas de mutation auto-adapté.</dd>
+          <dt>Objectifs (NSGA-II)</dt>
+          <dd>Minimiser l’entropie croisée sur les images de réparation et le coût de réparation C_repair (nombre de paramètres modifiés, plus un coût pour les connexions recréées quand c’est autorisé). Troisième objectif optionnel : divergence KL par rapport aux sorties de f0 (mode informé par le comportement) ou distance à W0 (mode restauration). La sélection est NSGA-II (tri non dominé plus distance de surpeuplement). L’intervention vide est toujours conservée : une réparation n’est donc jamais pire que le réseau endommagé sur le jeu de réparation.</dd>
+          <dt>v1 vs v2</dt>
+          <dd>v1 est un algorithme génétique pur (croisement, perturbation, insertion, suppression). v2 ajoute une estimation de sensibilité par passes avant : perturber le biais de chaque unité donne son signal d’erreur, qui multiplié par les activations d’entrée donne une estimation du gradient pour chaque poids (cosinus &gt; 0,99 avec la rétropropagation dans les tests). Elle sert à choisir quels paramètres modifier et à injecter des candidats guidés à chaque génération. v2-lean est v2 avec une population de 8.</dd>
+          <dt>Comptabilité du calcul</dt>
+          <dd>Identique pour toutes les méthodes : une passe avant sur le jeu de réparation = 1 unité ; une passe avant + arrière = 3 ; une population de P candidats = P ; les mini-lots sont comptés au prorata. L’estimation de sensibilité coûte environ 2 × (nombre d’unités) passes. Un compteur arrête toute méthode qui dépasse son budget.</dd>
+        </dl>
+      </article>
 
-  <h3>Restoration vs reorganisation</h3>
-  <p>
-    By default (<b>reorganisation</b>) a method sees only the damaged network, with lesioned values
-    zeroed so W0 cannot leak, and the 1,000 labelled repair images. In <b>restoration</b> mode it also
-    receives W0. In <b>behaviour-informed</b> mode it receives f0's outputs on the repair images.
-    Whenever EMIR gets extra information, the gradient baseline gets the same (distillation for
-    f0's outputs, <code>restore_w0</code> for W0).
-  </p>
+      <article class="card">
+        <h3><span class="en">Restoration vs reorganisation</span><span class="fr">Restauration vs réorganisation</span></h3>
+        <p class="en">
+          By default (<b>reorganisation</b>) a method sees only the damaged network, with lesioned values
+          zeroed so W0 cannot leak, and the 1,000 labelled repair images. In <b>restoration</b> mode it also
+          receives W0. In <b>behaviour-informed</b> mode it receives f0’s outputs on the repair images.
+          Whenever EMIR gets extra information, the gradient baseline gets the same (distillation for
+          f0’s outputs, <code>restore_w0</code> for W0).
+        </p>
+        <p class="fr">
+          Par défaut (<b>réorganisation</b>), une méthode ne voit que le réseau endommagé, avec les valeurs
+          lésées mises à zéro pour que W0 ne fuite pas, et les 1 000 images de réparation étiquetées. En mode
+          <b>restauration</b>, elle reçoit aussi W0. En mode <b>informé par le comportement</b>, elle reçoit les
+          sorties de f0 sur les images de réparation. Chaque fois qu’EMIR reçoit une information en plus, la
+          référence par gradient reçoit la même (distillation pour les sorties de f0, <code>restore_w0</code> pour W0).
+        </p>
+      </article>
 
-  <h3>Fair-comparison protocol</h3>
-  <ul>
-    <li>Every method starts from the same frozen damaged network, gets the same 1,000 repair
-      images and the same compute budget; a budget k caps the number of modified parameters.</li>
-    <li>Contract checks on every run: the damaged network is bit-identical afterwards, nothing
-      changes outside the declared update mask, the number of changes is at most k, compute is
-      within budget.</li>
-    <li>Hyper-parameters of <b>every</b> method (EMIR and baselines) were tuned on the validation
-      split of separate tuning seeds (100–102); the test set is used only for reporting.</li>
-    <li>30 evaluation seeds for the headline comparison (10 for secondary studies), 95% Student-t
-      confidence intervals, paired by seed where methods are compared directly.</li>
-    <li>Negative results and corrections are reported: an early EMIR advantage came from a
-      fine-tuning learning rate that was too large, and a first version of the transfer
-      experiment was flawed; both are documented in
-      <a href="https://github.com/Lawl1et-1/reroute/blob/master/DECISIONS.md">DECISIONS.md</a>.</li>
-  </ul>
-  <p class="small">Full design notes: <a href="https://github.com/Lawl1et-1/reroute/blob/master/docs/emir.md">docs/emir.md</a>.</p>
+      <article class="card">
+        <h3><span class="en">Fair-comparison protocol</span><span class="fr">Protocole de comparaison équitable</span></h3>
+        <ul class="en">
+          <li>Every method starts from the same frozen damaged network, gets the same 1,000 repair images and the same compute budget; a budget k caps the number of modified parameters.</li>
+          <li>Contract checks on every run: the damaged network is bit-identical afterwards, nothing changes outside the declared update mask, the number of changes is at most k, compute is within budget.</li>
+          <li>Hyper-parameters of <b>every</b> method (EMIR and baselines) were tuned on the validation split of separate tuning seeds (100–102); the test set is used only for reporting.</li>
+          <li>30 evaluation seeds for the headline comparison (10 for secondary studies), 95% Student-t confidence intervals, paired by seed where methods are compared directly.</li>
+          <li>Negative results and corrections are reported: an early EMIR advantage came from a fine-tuning learning rate that was too large, and a first version of the transfer experiment was flawed; both are documented in <a href="https://github.com/Lawl1et-1/reroute/blob/master/DECISIONS.md">DECISIONS.md</a>.</li>
+        </ul>
+        <ul class="fr">
+          <li>Chaque méthode part du même réseau endommagé figé, reçoit les mêmes 1 000 images de réparation et le même budget de calcul ; un budget k plafonne le nombre de paramètres modifiés.</li>
+          <li>Vérifications de contrat à chaque exécution : le réseau endommagé est identique bit à bit après coup, rien ne change hors du masque de mise à jour déclaré, le nombre de modifications est au plus k, le calcul reste dans le budget.</li>
+          <li>Les hyper-paramètres de <b>toutes</b> les méthodes (EMIR et références) ont été réglés sur la validation de graines de réglage distinctes (100–102) ; le jeu de test ne sert qu’au rapport final.</li>
+          <li>30 graines d’évaluation pour la comparaison principale (10 pour les études secondaires), intervalles de confiance de Student à 95 %, appariés par graine quand les méthodes sont comparées directement.</li>
+          <li>Les résultats négatifs et les corrections sont rapportés : un avantage initial d’EMIR venait d’un taux d’apprentissage du fine-tuning trop grand, et une première version de l’expérience de transfert était erronée ; les deux sont documentés dans <a href="https://github.com/Lawl1et-1/reroute/blob/master/DECISIONS.md">DECISIONS.md</a>.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="small" style="margin-top:1.2rem"><span class="en">Full design notes:</span><span class="fr">Notes de conception complètes :</span> <a href="https://github.com/Lawl1et-1/reroute/blob/master/docs/emir.md">docs/emir.md</a></p>
+  </div>
 </section>
 
 <!-- ================= LIMITATIONS ================= -->
-<section id="limitations">
-  <h2>Limitations and caveats</h2>
-  <div class="callout warn">
-    <ul>
-      <li><b>Small scale.</b> Small MLPs on MNIST and Fashion-MNIST only; no convolutional networks
-        or transformers. One main repair-set size (1,000 images) and one main compute budget,
-        plus scaling studies.</li>
-      <li><b>EMIR v2 is not strictly gradient-free.</b> Its guidance is a gradient <em>estimate</em>
-        built from forward passes; its cost grows with the number of units, which may explain the
-        larger gap on the wider network (a hypothesis, not tested).</li>
-      <li><b>The evolutionary part contributes little.</b> Ablations show the genetic operators add
-        nothing measurable in v2.</li>
-      <li><b>Transferred hyper-parameters.</b> EMIR was not re-tuned for Fashion-MNIST or the wider
-        MLP; fine-tuning was re-tuned for them.</li>
-      <li><b>Related work not verified.</b> The
-        <a href="https://github.com/Lawl1et-1/reroute/blob/master/docs/related_work.md">related-work notes</a>
-        were written without a systematic literature search; no novelty is claimed.</li>
-    </ul>
+<section id="limitations" class="band">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow"><span class="en">Read with care</span><span class="fr">À lire avec prudence</span></div>
+      <h2><span class="en">Limitations and caveats</span><span class="fr">Limites et mises en garde</span></h2>
+    </div>
+    <div class="cards">
+      <article class="card warn">
+        <h3><span class="en">Small scale</span><span class="fr">Petite échelle</span></h3>
+        <p class="en">Small MLPs on MNIST and Fashion-MNIST only; no convolutional networks or transformers. One main repair-set size (1,000 images) and one main compute budget, plus scaling studies.</p>
+        <p class="fr">Uniquement de petits MLP sur MNIST et Fashion-MNIST ; pas de réseaux convolutifs ni de transformers. Une taille principale de jeu de réparation (1 000 images) et un budget de calcul principal, plus des études de passage à l’échelle.</p>
+      </article>
+      <article class="card warn">
+        <h3><span class="en">EMIR v2 is not strictly gradient-free</span><span class="fr">EMIR v2 n’est pas strictement sans gradient</span></h3>
+        <p class="en">Its guidance is a gradient <em>estimate</em> built from forward passes; its cost grows with the number of units, which may explain the larger gap on the wider network (a hypothesis, not tested).</p>
+        <p class="fr">Son guidage est une <em>estimation</em> du gradient construite par passes avant ; son coût croît avec le nombre d’unités, ce qui pourrait expliquer l’écart plus grand sur le réseau plus large (hypothèse, non testée).</p>
+      </article>
+      <article class="card warn">
+        <h3><span class="en">The evolutionary part contributes little</span><span class="fr">La partie évolutionnaire apporte peu</span></h3>
+        <p class="en">Ablations show the genetic operators add nothing measurable in v2.</p>
+        <p class="fr">Les ablations montrent que les opérateurs génétiques n’apportent rien de mesurable dans v2.</p>
+      </article>
+      <article class="card warn">
+        <h3><span class="en">Transferred hyper-parameters</span><span class="fr">Hyper-paramètres transférés</span></h3>
+        <p class="en">EMIR was not re-tuned for Fashion-MNIST or the wider MLP; fine-tuning was re-tuned for them.</p>
+        <p class="fr">EMIR n’a pas été re-réglé pour Fashion-MNIST ni pour le MLP plus large ; le fine-tuning l’a été.</p>
+      </article>
+      <article class="card warn fill">
+        <h3><span class="en">Related work not verified</span><span class="fr">État de l’art non vérifié</span></h3>
+        <p class="en">The <a href="https://github.com/Lawl1et-1/reroute/blob/master/docs/related_work.md">related-work notes</a> were written without a systematic literature search; no novelty is claimed.</p>
+        <p class="fr">Les <a href="https://github.com/Lawl1et-1/reroute/blob/master/docs/related_work.md">notes sur les travaux liés</a> ont été écrites sans recherche bibliographique systématique ; aucune nouveauté n’est revendiquée.</p>
+      </article>
+    </div>
   </div>
 </section>
 
 <!-- ================= REPRODUCE ================= -->
-<section id="reproduce">
-  <h2>Reproduce</h2>
-  <p>Python 3.12, PyTorch 2.6 (a GTX 1660 Ti was used; the tests run on CPU in ~20 s).</p>
+<section id="reproduce" class="band alt">
+  <div class="container repro">
+    <div>
+      <div class="eyebrow"><span class="en">Run it yourself</span><span class="fr">À vous de lancer</span></div>
+      <h2 style="margin-bottom:1rem"><span class="en">Reproduce</span><span class="fr">Reproduire</span></h2>
+      <p class="en">Python 3.12, PyTorch 2.6 (a GTX 1660 Ti was used; the tests run on CPU in ~20 s).</p>
+      <p class="fr">Python 3.12, PyTorch 2.6 (une GTX 1660 Ti a été utilisée ; les tests tournent sur CPU en ~20 s).</p>
+      <p class="en">
+        Every study writes its resolved configuration (with a hash) next to its results, and runs are
+        bit-reproducible on the same hardware and software. The full list of commands is in the
+        <a href="https://github.com/Lawl1et-1/reroute/blob/master/README.md#reproduce">README</a>;
+        the overnight log of what was run and found is in
+        <a href="https://github.com/Lawl1et-1/reroute/blob/master/RESULTS_OVERNIGHT.md">RESULTS_OVERNIGHT.md</a>.
+      </p>
+      <p class="fr">
+        Chaque étude écrit sa configuration résolue (avec un hash) à côté de ses résultats, et les exécutions
+        sont reproductibles bit à bit sur le même matériel et logiciel. La liste complète des commandes est dans
+        le <a href="https://github.com/Lawl1et-1/reroute/blob/master/README.md#reproduce">README</a> ;
+        le journal de ce qui a été lancé et trouvé est dans
+        <a href="https://github.com/Lawl1et-1/reroute/blob/master/RESULTS_OVERNIGHT.md">RESULTS_OVERNIGHT.md</a>.
+      </p>
+    </div>
 <pre><code>git clone https://github.com/Lawl1et-1/reroute.git && cd reroute
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
@@ -379,25 +683,35 @@ pytest
 python experiments/run_arms.py --config configs/emir_v2.yaml --study v2_matched
 python experiments/arms_report.py results/emir_v2/v2_matched
 python experiments/v2_figures.py</code></pre>
-  <p>
-    Every study writes its resolved configuration (with a hash) next to its results, and runs are
-    bit-reproducible on the same hardware and software. The full list of commands is in the
-    <a href="https://github.com/Lawl1et-1/reroute/blob/master/README.md#reproduce">README</a>;
-    the overnight log of what was run and found is in
-    <a href="https://github.com/Lawl1et-1/reroute/blob/master/RESULTS_OVERNIGHT.md">RESULTS_OVERNIGHT.md</a>.
-  </p>
+  </div>
 </section>
 
 </main>
 
 <footer>
-  <p>
-    Reroute · <a href="https://github.com/Lawl1et-1/reroute">github.com/Lawl1et-1/reroute</a> ·
-    <a href="https://github.com/Lawl1et-1/reroute/blob/master/README.md">README</a> ·
-    <a href="https://github.com/Lawl1et-1/reroute/tree/master/results">raw results</a>
-  </p>
-  <p>Research prototype. Figures and numbers are generated from the CSV results in the repository; nothing here was tuned on test data.</p>
+  <div class="container">
+    <p>
+      Reroute · <a href="https://github.com/Lawl1et-1/reroute">github.com/Lawl1et-1/reroute</a> ·
+      <a href="https://github.com/Lawl1et-1/reroute/blob/master/README.md">README</a> ·
+      <a href="https://github.com/Lawl1et-1/reroute/tree/master/results"><span class="en">raw results</span><span class="fr">résultats bruts</span></a>
+    </p>
+    <p class="en">Research prototype. Figures and numbers are generated from the CSV results in the repository; nothing here was tuned on test data.</p>
+    <p class="fr">Prototype de recherche. Figures et chiffres sont générés à partir des résultats CSV du dépôt ; rien ici n’a été réglé sur les données de test.</p>
+  </div>
 </footer>
 
+<dialog class="lightbox" id="lightbox" aria-label="Figure">
+  <div class="lb-inner">
+    <div class="lb-bar">
+      <span class="title" id="lb-title"></span>
+      <button type="button" id="lb-actual"><span class="en">Actual size</span><span class="fr">Taille réelle</span></button>
+      <a id="lb-png" href="#" target="_blank" rel="noopener"><span class="en">Original PNG</span><span class="fr">PNG d’origine</span></a>
+      <button type="button" id="lb-close" aria-label="Close"><span class="en">Close ✕</span><span class="fr">Fermer ✕</span></button>
+    </div>
+    <div class="lb-scroll" id="lb-scroll"></div>
+  </div>
+</dialog>
+
+<script src="site.js" defer></script>
 </body>
 </html>
