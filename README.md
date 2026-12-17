@@ -156,7 +156,26 @@ EMIR v2 (not re-tuned) 86.2 / 87.2 / 77.5 / 79.1%
 
 ### 8. Compute scaling
 
-<!--SCALING-->
+**At 30k passes EMIR v2 catches up with tuned global FT** (10 seeds, budget
+5%, [summary](results/emir_v2/scaling/summary.md)): random 30% / 50%:
+96.4 / 94.9 vs 95.4 / 93.5; neuron 30% / 50%: 96.6 / 95.2 vs 96.0 / 94.7;
+targeted |w| 10%: 89.8 vs 89.2; targeted saliency 10%: 90.9 vs 89.7. Only the
+most severe targeted lesions remain behind (|w| 30%: 86.4 vs 87.1; saliency
+30%: 73.8 vs 79.0). Global FT stops improving after ~3k passes (it starts to
+over-fit the 1,000 repair images), while the forward-only method keeps
+converging – consistent with v2's gap at 3k passes being a compute-cost gap
+(a forward-only sensitivity estimate costs ~2·#units passes vs 3 for backprop).
+EMIR v1 also improves with compute (targeted |w| 10%: 28.1% → 49.6%) but
+stays far behind; ES refinement does not help even at 30k.
+
+![Tiny budgets and repair-set size](results/figures/fig15_tiny_budget_repair_size.png)
+
+**Tiny budgets (11–109 parameters, 10 seeds,
+[summary](results/emir_v2/tiny_budget/summary.md)).** Removing the GA
+variation changes nothing here either. v2-lean is ahead of global FT on
+diffuse damage at every tiny budget (random 30%: 93.7 / 94.7 / 95.5 vs
+92.5 / 94.2 / 94.7 with 11 / 33 / 109 parameters) and behind on targeted
+damage at 109 parameters (65.6 vs 71.0; 53.0 vs 62.1).
 
 ![Scaling](results/figures/fig6_emir_scaling.png)
 

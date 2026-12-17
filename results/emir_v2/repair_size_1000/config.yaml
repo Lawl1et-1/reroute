@@ -1,0 +1,1023 @@
+seed: 0
+device: auto
+deterministic: true
+paths:
+  data: data
+  checkpoints: checkpoints
+  results: results
+data:
+  n_val: 10000
+  split_seed: 1234
+model:
+  sizes:
+  - 784
+  - 128
+  - 64
+  - 10
+  activation: relu
+train:
+  epochs: 10
+  batch_size: 128
+  lr: 0.001
+lesion:
+  saliency_samples: 2000
+  neuron_layers: fc1
+repair:
+  n_samples: 1000
+  compute_budget: 300
+  methods:
+    global_ft:
+      lr: 0.003
+    local_ft:
+      lr: 0.001
+    random_subset_ft:
+      lr: 0.001
+    retrain:
+      lr: 0.003
+    random_search:
+      sigma: 0.5
+    emir:
+      pop_size: 64
+      sigma0: 4.0
+      p_damaged: 0.5
+      r_add: 16.0
+      eval_batch: null
+      es_every: 0
+sweep:
+  seeds:
+  - 0
+  - 30
+  lesions:
+  - type: random
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: neuron
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: targeted_magnitude
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  - type: targeted_saliency
+    severities:
+    - 0.1
+    - 0.3
+    - 0.5
+  budgets:
+  - 0.01
+  - 0.05
+  - 0.1
+  - 0.2
+  - 0.3
+  - all
+  methods:
+  - global_ft
+  - local_ft
+  - random_subset_ft
+  - random_search
+  budget_free_methods:
+  - retrain
+  out: results/sweep
+tune:
+  seeds:
+  - 100
+  - 101
+  - 102
+  lesions:
+  - type: random
+    severity: 0.3
+  - type: neuron
+    severity: 0.3
+  - type: targeted_magnitude
+    severity: 0.1
+  - type: targeted_saliency
+    severity: 0.1
+  budget: 0.05
+  compute_budget: 3000
+  grid:
+    pop_size:
+    - 32
+    - 64
+    sigma0:
+    - 0.3
+    - 1.0
+    p_damaged:
+    - 0.0
+    - 0.5
+    eval_batch:
+    - null
+    - 100
+    r_add:
+    - 2.0
+    - 16.0
+  out: results/emir_tune
+exp_bcd:
+  seeds:
+  - 0
+  - 10
+  lesions:
+  - type: random
+    severity: 0.3
+  - type: targeted_magnitude
+    severity: 0.1
+  methods:
+    emir_v2:
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+      budget: 0.05
+      compute: 3000
+      n_runs: 6
+    global_ft_0.1pct:
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budget: 0.001
+      compute: 3000
+      n_runs: 1
+    global_ft_5pct:
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budget: 0.05
+      compute: 3000
+      n_runs: 1
+    emir_v2_0.1pct:
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+      budget: 0.001
+      compute: 3000
+      n_runs: 6
+    random_subset_ft_0.1pct:
+      method: random_subset_ft
+      hparams:
+        lr: 0.01
+      budget: 0.001
+      compute: 3000
+      n_runs: 6
+  n_second: 5
+  second_severity: 0.1
+  out: results/emir_v2/bcd
+v2:
+  pop_size: 64
+  sigma0: 4.0
+  p_damaged: 0.5
+  r_add: 16.0
+  guidance: fd
+  refresh_every: 1
+  fd_batch: 250
+  guided_beta: 0.5
+  n_inject: 32
+v2_lean:
+  pop_size: 8
+  sigma0: 4.0
+  p_damaged: 0.5
+  r_add: 16.0
+  guidance: fd
+  refresh_every: 1
+  fd_batch: 100
+  guided_beta: 0.5
+  n_inject: 16
+v1:
+  pop_size: 64
+  sigma0: 4.0
+  p_damaged: 0.5
+  r_add: 16.0
+lesions_all:
+- type: random
+  severities:
+  - 0.1
+  - 0.3
+  - 0.5
+- type: neuron
+  severities:
+  - 0.1
+  - 0.3
+  - 0.5
+- type: targeted_magnitude
+  severities:
+  - 0.1
+  - 0.3
+  - 0.5
+- type: targeted_saliency
+  severities:
+  - 0.1
+  - 0.3
+  - 0.5
+lesions_four:
+- type: random
+  severities:
+  - 0.3
+- type: neuron
+  severities:
+  - 0.3
+- type: targeted_magnitude
+  severities:
+  - 0.1
+- type: targeted_saliency
+  severities:
+  - 0.1
+studies:
+  v2_matched:
+    seeds:
+    - 0
+    - 30
+    lesions: &id002
+    - type: random
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+    - type: neuron
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+    - type: targeted_saliency
+      severities:
+      - 0.1
+      - 0.3
+      - 0.5
+    arms:
+    - name: emir_v2@300
+      method: emir
+      hparams: &id001
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+      budgets:
+      - 0.001
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 300
+    - name: emir_v2@3k
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.001
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 3000
+      save_info: true
+    - name: global_ft@300
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 300
+    - name: global_ft@300
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budgets:
+      - 0.001
+      compute: 300
+    - name: global_ft@3k
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 3000
+    - name: global_ft@3k
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budgets:
+      - 0.001
+      compute: 3000
+    - name: random_search@3k
+      method: random_search
+      hparams:
+        batched: true
+        sigma: 2.0
+      budgets:
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 3000
+    out: results/emir_v2/matched
+  v2_lean_matched:
+    seeds:
+    - 0
+    - 30
+    lesions: *id002
+    arms:
+    - name: emir_v2_lean@300
+      method: emir
+      hparams: &id003
+        pop_size: 8
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 100
+        guided_beta: 0.5
+        n_inject: 16
+      budgets:
+      - 0.001
+      - 0.05
+      compute: 300
+    - name: emir_v2_lean@3k
+      method: emir
+      hparams: *id003
+      budgets:
+      - 0.001
+      - 0.01
+      - 0.05
+      - 0.1
+      compute: 3000
+      save_info: true
+    out: results/emir_v2/lean_matched
+  tiny_budget:
+    seeds:
+    - 0
+    - 10
+    lesions: &id004
+    - type: random
+      severities:
+      - 0.3
+    - type: neuron
+      severities:
+      - 0.3
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+    - type: targeted_saliency
+      severities:
+      - 0.1
+    arms:
+    - name: v2_lean
+      method: emir
+      hparams: *id003
+      budgets:
+      - 0.0001
+      - 0.0003
+      - 0.001
+      compute: 3000
+    - name: v2_lean_no_ga
+      method: emir
+      hparams:
+        pop_size: 8
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 0.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 100
+        guided_beta: 0.5
+        n_inject: 16
+        p_crossover: 0.0
+        r_perturb: 0.0
+        r_move: 0.0
+        r_del: 0.0
+      budgets:
+      - 0.0001
+      - 0.0003
+      - 0.001
+      compute: 3000
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budgets:
+      - 0.0001
+      - 0.0003
+      - 0.001
+      compute: 3000
+    out: results/emir_v2/tiny_budget
+  repair_size:
+    seeds:
+    - 0
+    - 10
+    lesions:
+    - type: random
+      severities:
+      - 0.3
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+    arms:
+    - name: v2_lean
+      method: emir
+      hparams:
+        pop_size: 8
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 100
+        guided_beta: 0.5
+        n_inject: 16
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft_kd
+      method: global_ft
+      hparams:
+        lr: 0.003
+        kd_weight: 1.0
+      budgets:
+      - 0.05
+      compute: 3000
+      teacher: true
+    out: results/emir_v2/repair_size_1000
+  ablations:
+    seeds:
+    - 0
+    - 10
+    lesions: *id004
+    arms:
+    - name: v2_full
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: v1_no_guidance
+      method: emir
+      hparams: &id005
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_refresh
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 0
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_guided_seeding
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        seed_guided: false
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_momentum
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.0
+        n_inject: 32
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: full_batch_fd
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: null
+        guided_beta: 0.5
+        n_inject: 32
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_crossover
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        p_crossover: 0.0
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_self_adaptation
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        tau: 0.0
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: no_ga_variation
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 0.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        p_crossover: 0.0
+        r_perturb: 0.0
+        r_move: 0.0
+        r_del: 0.0
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: plus_es
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        es_every: 5
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: plus_regrow
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        regrow: true
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: plus_behavior_obj
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        objectives:
+        - loss
+        - cost
+        - behavior
+      budgets:
+      - 0.05
+      compute: 3000
+      teacher: true
+      save_info: true
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft_kd
+      method: global_ft
+      hparams:
+        lr: 0.003
+        kd_weight: 1.0
+      budgets:
+      - 0.05
+      compute: 3000
+      teacher: true
+    - name: global_ft_regrow
+      method: global_ft
+      hparams:
+        lr: 0.003
+        regrow: true
+      budgets:
+      - 0.05
+      compute: 3000
+    out: results/emir_v2/ablations
+  exp_a:
+    seeds:
+    - 0
+    - 10
+    lesions:
+    - type: random
+      severities:
+      - 0.3
+    - type: neuron
+      severities:
+      - 0.3
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+    arms:
+    - name: reorg
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: reorg_regrow
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        regrow: true
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: restoration
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        regrow: true
+        objectives:
+        - loss
+        - cost
+        - dist_w0
+        r_restore: 4.0
+      budgets:
+      - 0.05
+      compute: 3000
+      give_w0: true
+      save_info: true
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft_regrow
+      method: global_ft
+      hparams:
+        lr: 0.003
+        regrow: true
+      budgets:
+      - 0.05
+      compute: 3000
+    out: results/emir_v2/exp_a
+  exp_a2:
+    seeds:
+    - 0
+    - 10
+    lesions:
+    - type: random
+      severities:
+      - 0.3
+    - type: neuron
+      severities:
+      - 0.3
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+    arms:
+    - name: reorg
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.001
+      - 0.05
+      compute: 3000
+    - name: restoration_seeded
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        regrow: true
+        objectives:
+        - loss
+        - cost
+        - dist_w0
+        r_restore: 4.0
+      budgets:
+      - 0.001
+      - 0.05
+      compute: 3000
+      give_w0: true
+    - name: restore_w0
+      method: restore_w0
+      hparams: {}
+      budgets:
+      - 0.001
+      - 0.01
+      - 0.05
+      - 0.1
+      - 0.3
+      compute: 1
+      give_w0: true
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    out: results/emir_v2/exp_a2
+  v2_scaling:
+    seeds:
+    - 0
+    - 10
+    lesions:
+    - type: random
+      severities:
+      - 0.3
+      - 0.5
+    - type: neuron
+      severities:
+      - 0.3
+      - 0.5
+    - type: targeted_magnitude
+      severities:
+      - 0.1
+      - 0.3
+    - type: targeted_saliency
+      severities:
+      - 0.1
+      - 0.3
+    arms:
+    - name: emir_v2@30k
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.05
+      compute: 30000
+    - name: global_ft_tuned@30k
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 30000
+    out: results/emir_v2/scaling
+  generalization:
+    seeds:
+    - 0
+    - 10
+    lesions: *id004
+    arms:
+    - name: emir_v1
+      method: emir
+      hparams: *id005
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: emir_v2
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.001
+      - 0.05
+      compute: 3000
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budgets:
+      - 0.001
+      compute: 3000
+    - name: random_search
+      method: random_search
+      hparams:
+        batched: true
+        sigma: 2.0
+      budgets:
+      - 0.05
+      compute: 3000
+    out: results/emir_v2/gen_mnist
+  selection:
+    seeds:
+    - 0
+    - 10
+    lesions: *id004
+    arms:
+    - name: v2_min_loss
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: v2_min_cost_tol1pct
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        select: min_cost_within
+        select_tol: 0.01
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: v2_min_cost_tol5pct
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        select: min_cost_within
+        select_tol: 0.05
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: v2_min_cost_tol20pct
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 16.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        select: min_cost_within
+        select_tol: 0.2
+      budgets:
+      - 0.05
+      compute: 3000
+    - name: global_ft_0.1pct
+      method: global_ft
+      hparams:
+        lr: 0.01
+      budgets:
+      - 0.001
+      compute: 3000
+    - name: global_ft_1pct
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.01
+      compute: 3000
+    - name: v2_0.1pct
+      method: emir
+      hparams: *id001
+      budgets:
+      - 0.001
+      compute: 3000
+    - name: v2_no_ga_0.1pct
+      method: emir
+      hparams:
+        pop_size: 64
+        sigma0: 4.0
+        p_damaged: 0.5
+        r_add: 0.0
+        guidance: fd
+        refresh_every: 1
+        fd_batch: 250
+        guided_beta: 0.5
+        n_inject: 32
+        p_crossover: 0.0
+        r_perturb: 0.0
+        r_move: 0.0
+        r_del: 0.0
+      budgets:
+      - 0.001
+      compute: 3000
+    - name: sep_cmaes
+      method: cmaes
+      hparams:
+        sigma0: 0.3
+        popsize: 16
+        fd_batch: 250
+      budgets:
+      - 0.001
+      - 0.05
+      compute: 3000
+    - name: global_ft_5pct
+      method: global_ft
+      hparams:
+        lr: 0.003
+      budgets:
+      - 0.05
+      compute: 3000
+    out: results/emir_v2/selection
