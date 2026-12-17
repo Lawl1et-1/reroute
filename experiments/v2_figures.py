@@ -422,7 +422,7 @@ def fig14() -> None:
 
 def fig15() -> None:
     tiny = runs(V2 / "tiny_budget")
-    sizes = {n: runs(V2 / f"repair_size_{n}") for n in (250, 1000, 4000)}
+    sizes = {n: runs(V2 / f"repair_size_{n}") + runs(V2 / f"repair_size_ft_{n}") for n in (250, 1000, 4000)}
     if not tiny and not any(sizes.values()):
         return
     fig, axes = plt.subplots(1, 6, figsize=(20, 3.8))
@@ -443,7 +443,7 @@ def fig15() -> None:
         axes[0].legend(frameon=False, fontsize=7.5)
     for ax, les in zip(axes[4:], ("random", "targeted_magnitude")):
         style(ax)
-        for arm, col, mk, lab in (("v2_lean", AQUA, "o", "EMIR v2-lean"), ("global_ft", BLUE, "s", "global FT"), ("global_ft_kd", ORANGE, "^", "global FT + distillation")):
+        for arm, col, mk, lab in (("v2_lean", AQUA, "o", "EMIR v2-lean"), ("global_ft_lr3e-4", BLUE, "s", "global FT (val-tuned lr 3e-4)"), ("global_ft", MUTED, "x", "global FT (lr 3e-3, too large)"), ("global_ft_kd", ORANGE, "^", "global FT + distillation (lr 3e-3)")):
             xs, ys, lo, hi = [], [], [], []
             for n, rows in sizes.items():
                 sel = [float(r["acc"]) for r in rows if r["lesion"] == les and r["arm"] == arm]
@@ -454,6 +454,7 @@ def fig15() -> None:
                 ax.errorbar(xs, ys, yerr=[lo, hi], color=col, marker=mk, lw=1.8, capsize=2, label=lab)
         ax.set_xscale("log")
         ax.set_xticks([250, 1000, 4000], ["250", "1000", "4000"])
+        ax.xaxis.set_minor_formatter(plt.NullFormatter())
         ax.set_title(f"repair-set size, {TITLES[les]}", fontsize=10)
         ax.set_xlabel("repair images", fontsize=9)
     axes[4].legend(frameon=False, fontsize=7.5)
