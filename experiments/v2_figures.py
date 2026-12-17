@@ -81,13 +81,16 @@ def fig7_and_8() -> None:
     for r in v1:
         r["arm"] = "emir_v1@3k"
     lean = [r for r in runs(V2 / "lean_matched") if r["seed"] in seeds]
+    vt = [r for r in runs(V2 / "ft3k_retuned") if r["seed"] in seeds]
+    if vt:  # validation-chosen lr (3e-4) replaces the 3e-3 runs at 1-10% budgets
+        v2 = [r for r in v2 if not (r["arm"] == "global_ft@3k" and r["budget"] != "0.001")] + vt
     S = summ(v2 + v1 + lean)
     n = len(seeds)
     arms = [("emir_v1@3k", "0.05", GREEN, "o", ":", "EMIR v1 (GA), budget 5% (uses ~100 params)"),
             ("emir_v2@3k", "0.05", GREEN, "o", "-", "EMIR v2, budget 5%"),
             ("emir_v2@3k", "0.001", GREEN, "^", "--", "EMIR v2, budget 0.1%"),
             ("emir_v2_lean@3k", "0.05", AQUA, "o", "-", "EMIR v2-lean, budget 5%"),
-            ("global_ft@3k", "0.05", BLUE, "s", "-", "global FT (tuned), 5%"),
+            ("global_ft@3k", "0.05", BLUE, "s", "-", "global FT (val-tuned lr), 5%"),
             ("global_ft@3k", "0.001", BLUE, "v", "--", "global FT (tuned), 0.1%"),
             ("random_search@3k", "0.05", YELLOW, "D", "-", "random search (tuned), 5%")]
     fig, axes = plt.subplots(1, 4, figsize=(13.5, 3.8), sharey=True)
@@ -473,10 +476,16 @@ def fig16() -> None:
     for r in runs(Path("results/emir/matched")):
         if r["arm"] in m300 and r["seed"] in seeds and r["budget"] == "0.05":
             rows.append({**r, "family": m300[r["arm"]], "compute_k": 300 if r["arm"].endswith("300") else 3000})
-    m2 = {"emir_v2@300": "EMIR v2", "emir_v2@3k": "EMIR v2", "global_ft@300": "global FT, tuned lr", "global_ft@3k": "global FT, tuned lr"}
+    m2 = {"emir_v2@300": "EMIR v2", "emir_v2@3k": "EMIR v2", "global_ft@300": "global FT, tuned lr"}
     for r in runs(V2 / "matched"):
         if r["arm"] in m2 and r["seed"] in seeds and r["budget"] == "0.05":
             rows.append({**r, "family": m2[r["arm"]], "compute_k": 300 if r["arm"].endswith("300") else 3000})
+    vt3 = [r for r in runs(V2 / "ft3k_retuned") if r["seed"] in seeds and r["budget"] == "0.05"]
+    vt30 = [r for r in runs(V2 / "ft30k_retuned") if r["seed"] in seeds]
+    rows += [{**r, "family": "global FT, tuned lr", "compute_k": 3000} for r in vt3]
+    if vt30:  # validation-chosen lr (3e-4) at 30k; else fall back to the 3e-3 runs
+        rows = [r for r in rows if not (r["family"] == "global FT, tuned lr" and r["compute_k"] == 30000)]
+        rows += [{**r, "family": "global FT, tuned lr", "compute_k": 30000} for r in vt30]
     S = summarize(rows, ["lesion", "severity", "family", "compute_k"], ["acc", "damaged_acc", "f0_acc"])
     conds = sorted({(r["lesion"], r["severity"]) for r in new_scal}, key=lambda t: (LESIONS.index(t[0]), float(t[1])))
     styles = {"EMIR v1": (GREEN, "o", ":"), "EMIR v2": (GREEN, "o", "-"), "global FT, lr 1e-3 (untuned)": (BLUE, "s", ":"),
