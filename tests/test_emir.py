@@ -200,3 +200,15 @@ def test_restore_w0_baseline(damaged: NetState, data: MNISTData, ref: Reference)
     for key in res.params:
         m = res.update_mask[key]
         assert torch.equal(res.params[key][m], ref.f0.params[key][m])
+
+
+@pytest.mark.parametrize("support,opt", [("fd", "sgd"), ("random", "adam")])
+def test_spsa_baseline_contract_and_gradient_free(support: str, opt: str, damaged: NetState, data: MNISTData, ref: Reference) -> None:
+    hp = {"q": 4, "support": support, "optimizer": opt, "fd_batch": 100}
+    row = run_repair(build_repair("spsa", **hp), damaged, data.train, 0.05, 300, seed=0, ref=ref)
+    assert row["n_modified"] <= budget_to_k(0.05, damaged.n_params) and row["compute_used"] <= 300 + 1e-9
+    ctx = RepairContext(damaged, data.train, budget_to_k(0.05, damaged.n_params), compute_budget=300, seed=1)
+    with torch.inference_mode():
+        res = build_repair("spsa", **hp).repair(ctx)
+    probe = RepairContext(damaged, data.train, None, compute_budget=2, seed=0)
+    assert probe.loss(res.params) <= probe.loss(damaged.params) + 1e-6
