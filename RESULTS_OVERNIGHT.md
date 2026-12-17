@@ -87,8 +87,10 @@ global FT 0.1%: 7.2 vs 16.2 on random damage).
 * The GA operators (crossover, self-adaptation, mutation) contribute nothing
   measurable to v2; ES refinement and CMA-ES do not beat v2's guided steps.
 * The behaviour objective (third objective) does not improve accuracy.
-* The minimal-cost selection rule does not yield sparser repairs (the
-  population concentrates at the budget).
+* The minimal-cost selection rule does not yield sparser repairs: the fronts
+  span all costs, but the loss keeps falling up to the budget limit.
+* The behaviour objective is almost collinear with the repair loss (KL to f0
+  vs cross-entropy on the repair images), so it is redundant here.
 * Neuron regrowth essentially never happens (dead units give no signal).
 * On targeted damage EMIR v2 stays 4–14 points behind tuned global FT, and
   the gap grows with network size.

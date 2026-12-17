@@ -113,7 +113,11 @@ support is on par at 0.1% but clearly worse at 5% (92.6 vs 96.4 on random
 damage) – [`results/emir_v2/selection/summary.md`](results/emir_v2/selection/summary.md).
 Selecting the cheapest repair within 1–20% of the best repair loss
 (a minimal-intervention rule) did **not** reduce the number of modified
-parameters noticeably: v2's population concentrates at the budget limit.
+parameters noticeably. The fronts (section 6) span the whole cost range, but
+the repair loss keeps falling steadily up to the budget limit, so only
+near-budget repairs are within a few percent of the best loss. The
+behaviour objective is almost perfectly correlated with the repair loss on
+the repair images (section 6, right panel), which explains why it adds nothing.
 
 ### 4. Experiment A – does repair require recovering W0?
 
