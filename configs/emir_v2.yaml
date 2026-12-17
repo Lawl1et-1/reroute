@@ -60,6 +60,26 @@ studies:
       - {name: iht_ft, method: iht_ft, hparams: {lr: 0.1}, budgets: [0.0001, 0.0003, 0.001], compute: 3000}
     out: results/emir_v2/tiny_iht
 
+  # Baselines re-tuned on validation for the settings where EMIR led (diffuse lesions only).
+  diffuse_retuned:
+    seeds: [0, 30]
+    lesions:
+      - {type: random, severities: [0.1, 0.3, 0.5]}
+      - {type: neuron, severities: [0.1, 0.3, 0.5]}
+    arms:
+      - {name: global_ft_diffuse_tuned, method: global_ft, hparams: {lr: 1.0e-3}, budgets: [0.001], compute: 3000}
+      - {name: iht_diffuse_tuned, method: iht_ft, hparams: {lr: 3.0e-3}, budgets: [0.001], compute: 3000}
+    out: results/emir_v2/diffuse_retuned
+
+  # Zeroth-order black-box control (SPSA / MeZO-style), tuned on validation.
+  spsa_matched:
+    seeds: [0, 30]
+    lesions: *lesions_all
+    arms:
+      - {name: spsa@3k, method: spsa, hparams: {lr: 0.1, eps: 0.05, optimizer: adam, q: 8, support: fd, fd_batch: 100}, budgets: [0.05], compute: 3000}
+      - {name: spsa@3k, method: spsa, hparams: {lr: 0.3, eps: 0.01, optimizer: adam, q: 8, support: fd, fd_batch: 100}, budgets: [0.001], compute: 3000}
+    out: results/emir_v2/spsa_matched
+
   # Repair-set size (run with repair.n_samples=250 / 1000 / 4000 and a matching out).
   repair_size:
     seeds: [0, 10]

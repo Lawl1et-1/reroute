@@ -1,0 +1,2 @@
+combo,pop_size,sigma0,p_damaged,r_add,guidance,refresh_every,fd_batch,guided_beta,n_inject,mean_val_acc_over_lesions
+0,64,4.0,0.5,16.0,fd,1,250,0.5,32,0.8752666413784027

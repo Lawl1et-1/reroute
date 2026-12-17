@@ -16,3 +16,12 @@ studies:
     arms:
       - {name: global_ft_fashion_tuned, method: global_ft, hparams: {lr: 3.0e-4}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/gen_fashion_ft_tuned
+  # Re-tuned on Fashion validation for diffuse lesions only (where EMIR led): lr 3e-5.
+  fashion_diffuse_retuned:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: neuron, severities: [0.3]}
+    arms:
+      - {name: global_ft_diffuse_tuned, method: global_ft, hparams: {lr: 3.0e-5}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/fashion_diffuse_retuned
