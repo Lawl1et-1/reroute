@@ -27,9 +27,17 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
 2. **EMIR v1 (pure genetic algorithm) loses to gradient fine-tuning everywhere**,
    including at equal sparsity, and barely moves targeted damage (12–30% vs
    44–67% for 109-parameter fine-tuning).
-3. **EMIR v2 (forward-only guided) closes most of the gap.** It estimates
-   sensitivities from forward passes only (bias finite differences ≈ node
-   perturbation) and uses them to guide the search. <!--HEADLINE_SHORT-->
+3. **EMIR v2 (forward-only guided) closes most of the gap, but does not beat
+   tuned fine-tuning.** It estimates sensitivities from forward passes only
+   (bias finite differences ≈ node perturbation) and uses them to guide the
+   search. With a properly tuned fine-tuning baseline, at matched compute (3k passes)
+   and budgets of 1–10% of the parameters, **EMIR v2 ties global fine-tuning on
+   diffuse damage** (random 30%: 96.5 vs 96.3; neuron 30%: 96.2 vs 96.5) **and
+   loses on targeted damage** (targeted |w| 10%: 87.2 vs 90.2; |w| 50%: 69.0 vs
+   87.1). Its only advantage is at a 0.1% budget (109 parameters) on diffuse
+   damage (random 30%: 95.5 vs 94.4; random 10%: 97.2 vs 96.5), where it is
+   still behind on targeted damage. It reaches fine-tuning's accuracy on most
+   lesions only with 10–100× more compute.
 4. **The evolutionary operators are not what makes v2 work.** Removing
    crossover, self-adaptation or *all* GA variation changes nothing measurable;
    removing the guided refresh costs up to 46 points. v2 is best described as
@@ -48,15 +56,18 @@ Measured (MNIST, 784-128-64-10 MLP, 1,000 repair images, matched compute):
    different lesion of the same network does not help – and **repaired networks
    are fragile (Experiment D)**: a second 10% lesion costs f0 1.2 points, a 5%
    repair 4–9 points and a 0.1% repair 7–27 points.
-8. **Generalisation.** On Fashion-MNIST and on a wider/deeper MLP the picture
-   is the same: EMIR v2 matches or beats tuned fine-tuning on diffuse damage
-   and stays behind on targeted damage; the gap widens with network size,
-   consistent with the cost of forward-only sensitivity estimates growing with
-   the number of units (hypothesis).
+8. **Generalisation.** On Fashion-MNIST, EMIR v2 (hyper-parameters from
+   MNIST) is ahead of fine-tuning re-tuned on Fashion-MNIST on diffuse damage
+   (86.2 vs 85.6; 87.2 vs 85.7) and behind on targeted damage (77.5 vs 82.0;
+   79.1 vs 83.1). On a wider/deeper MLP it ties on diffuse damage and is far
+   behind on targeted damage (81.7 vs 91.1; 78.0 vs 92.6) – consistent with the
+   cost of forward-only sensitivity estimates growing with the number of units
+   (hypothesis).
 
-Partly tested hypothesis: EMIR v2's edge on diffuse damage looks like implicit
-regularisation rather than better search – it vanishes as the repair set grows
-(250 → 4,000 images) and fine-tuning with distillation matches it at every size.
+Corrected along the way: an apparent EMIR advantage on diffuse damage at 1–10%
+budgets came from a fine-tuning learning rate that was too large (my error,
+see DECISIONS.md); with the validation-chosen rate it disappears at every
+repair-set size.
 
 ## Results
 
@@ -75,7 +86,30 @@ tuned baselines.
 
 ### 2. EMIR v1 vs v2 vs tuned baselines (matched compute)
 
-<!--HEADLINE_TABLE-->
+30 seeds, all 12 lesion conditions, 3k passes, identical damaged networks and
+repair sets in every column ([`results/emir_v2/headline.md`](results/emir_v2/headline.md);
+per-study summaries in `results/emir_v2/*/summary.md`). EMIR v2-lean is the
+small-population variant tuned after the ablations (see DECISIONS.md).
+
+Test accuracy (%), mean [95% CI] over 30 common seeds; 3k passes; same damaged networks and repair sets for every column. f0: 97.6%.
+
+| lesion | sev | damaged | emir_v1 (5.0%) | emir_v2 (5.0%) | emir_v2_lean (5.0%) | global_ft (5.0%) | random_search (5.0%) | emir_v2 (0.1%) | emir_v2_lean (0.1%) | global_ft_0.1 (0.1%) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| random | 0.1 | 96.4 | 97.0 [96.9, 97.1] | 97.4 [97.3, 97.4] | **97.4 [97.3, 97.4]** | 97.3 [97.3, 97.4] | 96.4 [96.3, 96.6] | 97.2 [97.1, 97.3] | 97.2 [97.1, 97.3] | 96.5 [96.4, 96.6] |
+| random | 0.3 | 86.5 | 93.0 [92.3, 93.6] | 96.4 [96.3, 96.4] | **96.5 [96.4, 96.5]** | 96.3 [96.3, 96.4] | 89.1 [88.1, 90.2] | 95.3 [95.2, 95.5] | 95.5 [95.3, 95.6] | 94.4 [94.2, 94.6] |
+| random | 0.5 | 61.2 | 77.8 [76.3, 79.3] | 94.1 [93.9, 94.2] | 94.4 [94.3, 94.5] | **94.5 [94.4, 94.6]** | 64.6 [62.6, 66.7] | 87.9 [87.2, 88.7] | 88.7 [87.9, 89.4] | 88.1 [87.5, 88.7] |
+| neuron | 0.1 | 96.3 | 96.9 [96.7, 97.1] | 97.3 [97.2, 97.4] | 97.2 [97.1, 97.4] | **97.3 [97.2, 97.4]** | 96.3 [95.9, 96.7] | 97.0 [96.9, 97.2] | 97.0 [96.9, 97.2] | 96.5 [96.4, 96.7] |
+| neuron | 0.3 | 90.5 | 94.4 [94.0, 94.8] | 96.2 [96.0, 96.3] | 96.2 [96.0, 96.3] | **96.5 [96.4, 96.6]** | 91.5 [90.7, 92.4] | 95.1 [94.9, 95.3] | 95.2 [95.0, 95.5] | 94.9 [94.7, 95.1] |
+| neuron | 0.5 | 81.7 | 90.0 [89.2, 90.7] | 94.6 [94.3, 94.8] | 94.9 [94.6, 95.1] | **95.3 [95.2, 95.5]** | 82.6 [80.9, 84.3] | 91.6 [91.0, 92.2] | 92.1 [91.6, 92.7] | 92.0 [91.6, 92.4] |
+| targeted_magnitude | 0.1 | 17.3 | 29.7 [27.7, 31.8] | 85.2 [84.8, 85.6] | 87.2 [86.9, 87.4] | **90.2 [90.1, 90.4]** | 23.7 [21.8, 25.6] | 60.7 [58.6, 62.8] | 64.4 [62.5, 66.2] | 71.6 [70.2, 72.9] |
+| targeted_magnitude | 0.3 | 10.0 | 12.2 [11.3, 13.0] | 74.6 [73.1, 76.0] | 81.9 [81.1, 82.6] | **87.3 [87.1, 87.5]** | 10.9 [10.1, 11.7] | 34.0 [31.7, 36.3] | 41.6 [38.9, 44.2] | 59.5 [57.6, 61.3] |
+| targeted_magnitude | 0.5 | 9.9 | 10.9 [10.4, 11.4] | 31.8 [27.9, 35.7] | 69.0 [64.8, 73.2] | **87.1 [86.8, 87.3]** | 10.0 [9.4, 10.6] | 13.4 [12.2, 14.7] | 26.1 [23.6, 28.5] | 50.6 [48.9, 52.3] |
+| targeted_saliency | 0.1 | 15.7 | 25.1 [23.4, 26.9] | 82.5 [80.8, 84.2] | 87.9 [87.3, 88.6] | **90.5 [90.2, 90.7]** | 19.8 [17.9, 21.7] | 52.0 [49.4, 54.6] | 55.0 [52.5, 57.6] | 61.2 [58.7, 63.7] |
+| targeted_saliency | 0.3 | 9.4 | 13.6 [12.2, 15.0] | 56.2 [51.8, 60.7] | 70.9 [67.2, 74.6] | **78.8 [75.0, 82.5]** | 11.7 [10.4, 13.0] | 34.0 [31.5, 36.4] | 38.8 [35.7, 41.8] | 50.5 [47.9, 53.1] |
+| targeted_saliency | 0.5 | 10.1 | 13.7 [12.4, 14.9] | 33.9 [30.7, 37.2] | 46.1 [42.0, 50.3] | **58.6 [54.7, 62.5]** | 11.4 [10.5, 12.3] | 22.5 [20.6, 24.3] | 27.3 [25.1, 29.5] | 36.7 [33.9, 39.6] |
+
+Bold = highest mean in the row (not a significance test). EMIR v1 at a 5% budget uses ~100 parameters in practice. global FT uses its validation-chosen learning rate (3e-4 at 1-10% budgets, 1e-2 at 0.1%).
+
 
 ![EMIR v2 vs severity](results/figures/fig7_v2_vs_severity.png)
 
@@ -101,7 +135,8 @@ EMIR v1 alone (30 seeds, earlier study): [`results/emir/summary.md`](results/emi
 | + ES refinement | 96.3 | 96.2 | 84.8 | 80.6 |
 | + regrowth of lesioned connections | 96.5 | 96.3 | 86.6 | 89.2 |
 | + behaviour objective (sees f0's outputs) | 96.4 | 96.2 | 85.0 | 83.3 |
-| global FT (tuned) | 95.8 | 96.4 | 89.7 | 90.1 |
+| global FT (lr 3e-3, used in this study) | 95.8 | 96.4 | 89.7 | 90.1 |
+| global FT (validation-chosen lr 3e-4, same seeds) | 96.3 | 96.5 | 90.1 | 90.4 |
 | global FT + distillation (sees f0's outputs) | 96.5 | 96.7 | 90.5 | 91.0 |
 | global FT + regrowth | 96.1 | 96.4 | 90.6 | 92.3 |
 
@@ -126,6 +161,8 @@ the repair images (section 6, right panel), which explains why it adds nothing.
 (it needs W0 and no compute); EMIR v2 in *restoration mode* additionally gets a
 distance-to-W0 objective and W0-seeded candidates; *reorganisation* methods
 never see W0. Table: [`results/emir_v2/exp_a2/summary.md`](results/emir_v2/exp_a2/summary.md).
+(Global FT in this study used lr 3e-3; with the validation-chosen 3e-4 it
+gives 96.3 / 96.5 / 90.1 on the same seeds – the conclusions do not change.)
 
 ### 5. Experiments B, C, D
 
@@ -183,14 +220,14 @@ diffuse damage at every tiny budget (random 30%: 93.7 / 94.7 / 95.5 vs
 damage at 109 parameters (65.6 vs 71.0; 53.0 vs 62.1).
 
 **Repair-set size (250 / 1,000 / 4,000 images, 10 seeds, budget 5%, 3k
-passes).** On random 30% damage EMIR v2-lean vs global FT vs global FT with
-distillation: 95.5 / 94.7 / 95.6 (250), 96.5 / 95.8 / 96.5 (1,000),
-96.8 / 96.7 / 97.0 (4,000). v2's edge over plain fine-tuning on diffuse damage
-shrinks to nothing as repair data grows, and a regulariser (distillation)
-gives fine-tuning the same accuracy at every size – consistent with the
-implicit-regularisation hypothesis. On targeted |w| 10% damage fine-tuning's
-lead grows with data (82.3 / 85.0, 87.2 / 89.7, 89.1 / 93.2). (Fine-tuning's
-lr was tuned at 1,000 images only.) Summaries:
+passes).** On random 30% damage, EMIR v2-lean vs global FT with its
+validation-chosen lr (3e-4) vs global FT with the earlier, too large lr (3e-3):
+95.5 / 95.4 / 94.7 (250), 96.5 / 96.3 / 95.8 (1,000), 96.8 / 96.9 / 96.7
+(4,000). **With a properly tuned learning rate, fine-tuning matches v2 on
+diffuse damage at every repair-set size**; the edge v2 seemed to have was mostly
+a too-large fine-tuning learning rate (over-fitting a small repair set). On
+targeted |w| 10% damage fine-tuning leads at every size (85.5 / 90.1 / 92.9 vs
+82.3 / 87.2 / 89.1). Summaries:
 [250](results/emir_v2/repair_size_250/summary.md),
 [1000](results/emir_v2/repair_size_1000/summary.md),
 [4000](results/emir_v2/repair_size_4000/summary.md).

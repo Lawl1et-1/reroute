@@ -33,7 +33,18 @@ tuning seeds 100–102. Decisions and their reasons: [DECISIONS.md](DECISIONS.md
 
 ## Key numbers (test accuracy, mean over seeds)
 
-<!--OVERNIGHT_HEADLINE-->
+**Headline (30 seeds, 3k passes, matched compute, all 12 lesion conditions)** –
+full table with CIs in [results/emir_v2/headline.md](results/emir_v2/headline.md):
+
+* At 1–10% budgets, **tuned global fine-tuning ≥ EMIR everywhere**: tie on
+  diffuse damage (random 30%: v2-lean 96.5 vs FT 96.3; neuron 30%: 96.2 vs
+  96.5), FT clearly better on targeted damage (|w| 10%: 87.2 vs 90.2; |w| 50%:
+  69.0 vs 87.1; saliency 30%: 70.9 vs 78.8).
+* At a 0.1% budget (109 parameters) EMIR v2-lean is ahead on diffuse damage
+  (random 10/30%: 97.2 / 95.5 vs 96.5 / 94.4; neuron 30%: 95.2 vs 94.9) and
+  behind on targeted damage (|w| 10%: 64.4 vs 71.6).
+* EMIR v1 (pure GA) at 5%: 93.0 (random 30%), 29.7 (|w| 10%) – far behind.
+* v2-lean > v2 on targeted damage (|w| 50%: 69.0 vs 31.8).
 
 **Ablations (10 seeds, 5% budget, 3k passes)** – random 30% / neuron 30% /
 targeted |w| 10% / targeted saliency 10%:
@@ -81,10 +92,10 @@ improving.
 v2-lean ≥ global FT on diffuse damage, behind on targeted damage at 109
 parameters.
 
-**Repair-set size (10 seeds)**: on random 30% damage, v2-lean's edge over
-global FT shrinks from +0.8 (250 images) to +0.1 points (4,000), and FT with
-distillation matches v2 at every size → v2's edge on diffuse damage looks like
-implicit regularisation. On targeted damage FT's lead grows with data.
+**Repair-set size (10 seeds)**: with its validation-chosen lr, global FT
+matches v2-lean on random 30% damage at every size (95.4 vs 95.5 at 250
+images, 96.3 vs 96.5 at 1,000, 96.9 vs 96.8 at 4,000). The apparent v2 edge
+seen first came from FT's too-large lr. On targeted damage FT leads at every size.
 
 ## What worked
 
@@ -93,7 +104,9 @@ implicit regularisation. On targeted damage FT's lead grows with data.
   expensive exact ones at fixed compute), and a small population (lean v2).
 * Fair-baseline discipline: tuning the baselines changed conclusions (the
   untuned lr made global FT look worse on MNIST and much worse on
-  Fashion-MNIST).
+  Fashion-MNIST). I also mis-read one tuning result (lr at 3k passes) and
+  corrected it; with the right lr, EMIR's apparent edge at 1–10% budgets on
+  diffuse damage disappeared.
 
 ## What did not work (negative results)
 
@@ -122,9 +135,11 @@ implicit regularisation. On targeted damage FT's lead grows with data.
 2. Make the support search matter: the GA currently adds nothing because the
    guided candidates dominate. Try support-level mutations (swap blocks of the
    support guided by |ĝ| rank) and evaluate at 0.01–0.1% budgets.
-3. The repair-set-size study points to implicit regularisation behind v2's
-   edge on diffuse damage; confirm with early-stopped / weight-decayed FT
-   tuned at each repair-set size.
+3. Re-check every EMIR "advantage" against a baseline tuned at that exact
+   setting (budget, compute, data size) – the one apparent advantage at 1–10%
+   budgets disappeared once fine-tuning's lr was tuned properly. The remaining
+   one (0.1% budgets, diffuse damage) should get the same treatment (tune FT's
+   lr and optimiser at 0.1% for each lesion family).
 4. Reduce the cost of forward-only guidance on larger networks (layer-wise or
    unit-subsampled finite differences), then re-run the wide-MLP comparison.
 5. Verify the literature (docs/related_work.md is unverified) before any claim.
