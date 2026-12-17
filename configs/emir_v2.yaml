@@ -82,6 +82,19 @@ studies:
       - {name: global_ft, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 3000}
     out: results/emir_v2/exp_a2
 
+  # Compute scaling of EMIR v2 (same seeds / damaged networks as results/emir/scaling).
+  v2_scaling:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3, 0.5]}
+      - {type: neuron, severities: [0.3, 0.5]}
+      - {type: targeted_magnitude, severities: [0.1, 0.3]}
+      - {type: targeted_saliency, severities: [0.1, 0.3]}
+    arms:
+      - {name: emir_v2@30k, method: emir, hparams: *v2, budgets: [0.05], compute: 30000}
+      - {name: global_ft_tuned@30k, method: global_ft, hparams: {lr: 3.0e-3}, budgets: [0.05], compute: 30000}
+    out: results/emir_v2/scaling
+
   # Generalisation (run with configs/gen_fashion.yaml / configs/gen_wide.yaml).
   generalization:
     seeds: [0, 10]
