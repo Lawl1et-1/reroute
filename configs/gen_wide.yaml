@@ -4,3 +4,15 @@ base: emir_v2.yaml
 model: {sizes: [784, 256, 128, 64, 10]}
 studies:
   generalization: {out: results/emir_v2/gen_wide}
+  # Baseline re-tuned on this architecture's validation data (tuning seeds 100-102):
+  # lr 3e-4 (94.3%) vs 3e-3 (94.1%) at a 5% budget.
+  gen_wide_ft_tuned:
+    seeds: [0, 10]
+    lesions:
+      - {type: random, severities: [0.3]}
+      - {type: neuron, severities: [0.3]}
+      - {type: targeted_magnitude, severities: [0.1]}
+      - {type: targeted_saliency, severities: [0.1]}
+    arms:
+      - {name: global_ft_wide_tuned, method: global_ft, hparams: {lr: 3.0e-4}, budgets: [0.05], compute: 3000}
+    out: results/emir_v2/gen_wide_ft_tuned
