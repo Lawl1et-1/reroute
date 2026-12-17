@@ -26,3 +26,6 @@ results/**/raw/
 Thumbs.db
 .vscode/
 .idea/
+
+# local run logs
+logs/

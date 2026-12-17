@@ -89,3 +89,6 @@ reviewed and reverted. Newest at the bottom.
 - **Statistics for pairwise quantities (Experiment B)** are averaged within
   each seed first, then the CI is taken over seeds (pairs within a seed are not
   independent).
+- **Run logs** moved to a git-ignored `logs/` folder: the temporary folder
+  holding the first queue logs was cleaned during the night. No results were
+  lost (every study writes per-seed CSVs into `results/` and resumes per seed).
